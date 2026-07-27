@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#171717" />
+  <title>プロンプト倉庫</title>
+  <style>
+    :root{
+      --bg:#111214;
+      --panel:#191b1f;
+      --panel-2:#21242a;
+      --panel-3:#2a2e35;
+      --line:#343941;
+      --text:#f4f4f5;
+      --muted:#9298a1;
+      --muted-2:#666c75;
+      --accent:#ff8a1f;
+      --accent-2:#ff9f43;
+      --danger:#e05252;
+      --shadow:0 12px 30px rgba(0,0,0,.35);
+      --radius:16px;
+      --header-h:58px;
+      --search-h:76px;
+    }
+
+    *{box-sizing:border-box}
+    html{background:var(--bg); color-scheme:dark}
+    body{
+      margin:0;
+      min-height:100vh;
+      background:
+        radial-gradient(circle at top right, rgba(255,138,31,.07), transparent 28%),
+        var(--bg);
+      color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+      overflow-x:hidden;
+    }
+    button,input,textarea,select{font:inherit}
+    button{touch-action:manipulation}
+    [hidden]{display:none!important}
+
+    .app-header{
+      position:fixed;
+      inset:0 0 auto 0;
+      height:var(--header-h);
+      z-index:100;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding:0 14px;
+      padding-top:env(safe-area-inset-top);
+      background:rgba(20,21,24,.94);
+      border-bottom:1px solid rgba(255,255,255,.06);
+      backdrop-filter:blur(14px);
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      min-width:0;
+    }
+    .brand-icon{
+      width:34px;
+      height:34px;
+      display:grid;
+      place-items:center;
+      flex:none;
+      border-radius:10px;
+      background:#2a2119;
+      color:var(--accent);
+      border:1px solid rgba(255,138,31,.24);
+    }
+    .brand-title{
+      margin:0;
+      font-size:17px;
+      letter-spacing:.02em;
+      white-space:nowrap;
+    }
+    .count-badge{
+      min-width:32px;
+      height:27px;
+      padding:0 9px;
+      display:grid;
+      place-items:center;
+      border-radius:999px;
+      color:#d7d9dd;
+      background:#292c31;
+      border:1px solid #353941;
+      font-size:12px;
+      font-weight:700;
+    }
+
+    .search-shell{
+      position:fixed;
+      top:var(--header-h);
+      left:0;
+      right:0;
+      z-index:90;
+      height:var(--search-h);
+      padding:10px 12px 9px;
+      background:linear-gradient(to bottom, rgba(17,18,20,.98), rgba(17,18,20,.92));
+      border-bottom:1px solid rgba(255,255,255,.05);
+      transition:transform .22s ease, opacity .22s ease;
+    }
+    .search-shell.hidden-on-scroll{
+      transform:translateY(calc(-1 * var(--search-h)));
+      opacity:0;
+      pointer-events:none;
+    }
+    .search-row{
+      display:grid;
+      grid-template-columns:1fr auto;
+      gap:8px;
+    }
+    .search-box{
+      position:relative;
+    }
+    .search-box svg{
+      position:absolute;
+      left:11px;
+      top:50%;
+      transform:translateY(-50%);
+      width:18px;
+      height:18px;
+      color:#858b94;
+      pointer-events:none;
+    }
+    .search-input{
+      width:100%;
+      height:42px;
+      border:none;
+      outline:none;
+      color:var(--text);
+      background:#202328;
+      border:1px solid #30343b;
+      border-radius:12px;
+      padding:0 36px 0 38px;
+      transition:border-color .16s, box-shadow .16s;
+    }
+    .search-input:focus{
+      border-color:rgba(255,138,31,.8);
+      box-shadow:0 0 0 3px rgba(255,138,31,.12);
+    }
+    .clear-search{
+      position:absolute;
+      right:6px;
+      top:50%;
+      transform:translateY(-50%);
+      width:30px;
+      height:30px;
+      display:grid;
+      place-items:center;
+      border:none;
+      border-radius:8px;
+      background:transparent;
+      color:#8d939c;
+    }
+    .sort-select{
+      height:42px;
+      max-width:126px;
+      border-radius:12px;
+      color:#e8e8ea;
+      background:#202328;
+      border:1px solid #30343b;
+      padding:0 30px 0 10px;
+      outline:none;
+    }
+    .search-meta{
+      margin-top:7px;
+      min-height:16px;
+      color:#7f858e;
+      font-size:11px;
+      padding-left:2px;
+    }
+
+    main{
+      width:min(100%, 820px);
+      margin:0 auto;
+      padding:
+        calc(var(--header-h) + var(--search-h) + 10px)
+        10px
+        calc(92px + env(safe-area-inset-bottom));
+      transition:padding-top .22s ease;
+    }
+    body.search-hidden main{
+      padding-top:calc(var(--header-h) + 12px);
+    }
+
+    .empty{
+      margin:36px auto;
+      padding:30px 20px;
+      max-width:500px;
+      text-align:center;
+      color:#8f949d;
+      background:#17191d;
+      border:1px dashed #343840;
+      border-radius:18px;
+    }
+    .empty strong{display:block;color:#d8dade;margin-bottom:7px}
+
+    .prompt-list{
+      display:flex;
+      flex-direction:column;
+      gap:7px;
+    }
+    .prompt-card{
+      background:rgba(28,30,34,.96);
+      border:1px solid #30343a;
+      border-radius:14px;
+      overflow:hidden;
+      box-shadow:0 4px 14px rgba(0,0,0,.16);
+    }
+    .card-summary{
+      min-height:64px;
+      display:grid;
+      grid-template-columns:minmax(0,1fr) 48px;
+      align-items:stretch;
+    }
+    .summary-main{
+      min-width:0;
+      padding:10px 8px 10px 12px;
+    }
+    .summary-title{
+      font-size:14px;
+      font-weight:750;
+      line-height:1.35;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      white-space:nowrap;
+      color:#f5f5f6;
+    }
+    .summary-bottom{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      margin-top:8px;
+      min-width:0;
+    }
+    .purpose-label{
+      max-width:64%;
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      min-width:0;
+      border-radius:999px;
+      padding:3px 8px 3px 7px;
+      background:#25282e;
+      border:1px solid #353941;
+      color:#c9ccd2;
+      font-size:11px;
+    }
+    .purpose-dot{
+      width:8px;
+      height:8px;
+      border-radius:50%;
+      flex:none;
+      background:var(--accent);
+      box-shadow:0 0 0 2px rgba(255,255,255,.06);
+    }
+    .purpose-text{
+      overflow:hidden;
+      text-overflow:ellipsis;
+      white-space:nowrap;
+    }
+    .updated-text{
+      margin-left:auto;
+      flex:none;
+      color:#6f757e;
+      font-size:10px;
+    }
+    .toggle-card{
+      border:none;
+      border-left:1px solid rgba(255,255,255,.055);
+      background:transparent;
+      color:#9ba0a8;
+      display:grid;
+      place-items:center;
+      padding:0;
+    }
+    .toggle-card svg{
+      width:21px;
+      height:21px;
+      transition:transform .18s ease;
+    }
+    .prompt-card.expanded .toggle-card svg{transform:rotate(180deg)}
+    .card-details{
+      display:none;
+      border-top:1px solid #30343a;
+      padding:9px;
+      background:#181a1e;
+    }
+    .prompt-card.expanded .card-details{display:block}
+
+    .detail-field{
+      position:relative;
+      padding:8px 38px 9px 9px;
+      margin-bottom:7px;
+      border-radius:10px;
+      background:#21242a;
+      border:1px solid #2f343b;
+      min-height:50px;
+    }
+    .detail-field:last-of-type{margin-bottom:9px}
+    .detail-label{
+      display:block;
+      color:#858b94;
+      font-size:10px;
+      font-weight:700;
+      letter-spacing:.06em;
+      margin-bottom:5px;
+    }
+    .detail-value{
+      margin:0;
+      color:#e7e8ea;
+      font-size:13px;
+      line-height:1.55;
+      white-space:pre-wrap;
+      overflow-wrap:anywhere;
+    }
+    .detail-value.empty-value{
+      color:#686e77;
+      font-style:italic;
+    }
+    .body-preview{
+      display:-webkit-box;
+      -webkit-line-clamp:3;
+      -webkit-box-orient:vertical;
+      overflow:hidden;
+      cursor:pointer;
+    }
+    .copy-field{
+      position:absolute;
+      top:6px;
+      right:6px;
+      width:30px;
+      height:30px;
+      border:none;
+      border-radius:8px;
+      display:grid;
+      place-items:center;
+      color:#a5aab1;
+      background:transparent;
+    }
+    .copy-field:active{background:#30343a}
+    .copy-field svg{width:16px;height:16px}
+
+    .card-actions{
+      display:grid;
+      grid-template-columns:1fr 1fr 1fr;
+      gap:7px;
+    }
+    .action-btn{
+      height:38px;
+      border:none;
+      border-radius:10px;
+      font-weight:750;
+      font-size:12px;
+    }
+    .action-copy{color:#161616;background:var(--accent)}
+    .action-edit{color:#e4e5e7;background:#3a3e45}
+    .action-delete{color:#fff;background:#9d3c3c}
+
+    .inline-edit{
+      display:none;
+      padding:10px;
+      background:#1c1f23;
+      border-top:1px solid #30343a;
+    }
+    .prompt-card.editing .card-details{display:none}
+    .prompt-card.editing .inline-edit{display:block}
+    .inline-grid{display:grid;gap:8px}
+    .field-group label{
+      display:block;
+      margin:0 0 5px 2px;
+      color:#989ea7;
+      font-size:11px;
+      font-weight:700;
+    }
+    .text-input,.text-area{
+      width:100%;
+      border:1px solid #363b43;
+      outline:none;
+      border-radius:10px;
+      color:var(--text);
+      background:#24272d;
+      padding:10px 11px;
+      font-size:13px;
+    }
+    .text-input:focus,.text-area:focus{
+      border-color:var(--accent);
+      box-shadow:0 0 0 3px rgba(255,138,31,.11);
+    }
+    .text-area{
+      min-height:86px;
+      resize:vertical;
+      line-height:1.5;
+    }
+    .inline-actions{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:8px;
+      margin-top:10px;
+    }
+    .secondary-btn,.primary-btn{
+      height:40px;
+      border:none;
+      border-radius:10px;
+      font-weight:800;
+    }
+    .secondary-btn{background:#343840;color:#ececee}
+    .primary-btn{background:var(--accent);color:#181818}
+
+    .fab{
+      position:fixed;
+      z-index:120;
+      right:14px;
+      bottom:calc(16px + env(safe-area-inset-bottom));
+      width:48px;
+      height:48px;
+      border:none;
+      border-radius:15px;
+      background:var(--accent);
+      color:#171717;
+      box-shadow:0 10px 24px rgba(0,0,0,.38), 0 0 0 1px rgba(255,255,255,.12) inset;
+      display:grid;
+      place-items:center;
+    }
+    .fab svg{width:23px;height:23px}
+
+    .backdrop{
+      position:fixed;
+      inset:0;
+      z-index:200;
+      background:rgba(0,0,0,.68);
+      opacity:0;
+      pointer-events:none;
+      transition:opacity .2s ease;
+    }
+    .backdrop.open{opacity:1;pointer-events:auto}
+
+    .sheet{
+      position:fixed;
+      z-index:210;
+      left:0;
+      right:0;
+      bottom:0;
+      height:min(85dvh, 850px);
+      display:flex;
+      flex-direction:column;
+      background:#1a1c20;
+      border-radius:22px 22px 0 0;
+      box-shadow:0 -16px 40px rgba(0,0,0,.42);
+      transform:translateY(105%);
+      transition:transform .25s ease;
+      overflow:hidden;
+    }
+    .sheet.open{transform:translateY(0)}
+    .sheet-head{
+      padding:13px 16px 10px;
+      border-bottom:1px solid #30343b;
+      flex:none;
+    }
+    .sheet-handle{
+      width:38px;
+      height:4px;
+      border-radius:999px;
+      background:#494e57;
+      margin:0 auto 12px;
+    }
+    .sheet-title{
+      margin:0;
+      font-size:16px;
+    }
+    .sheet-scroll{
+      flex:1;
+      overflow-y:auto;
+      padding:14px 14px 22px;
+      overscroll-behavior:contain;
+    }
+    .sheet-form{display:grid;gap:13px}
+    .required{color:var(--accent)}
+    .color-row{
+      display:grid;
+      grid-template-columns:52px 1fr;
+      align-items:center;
+      gap:10px;
+    }
+    .color-input{
+      width:52px;
+      height:42px;
+      border:none;
+      padding:0;
+      background:transparent;
+    }
+    .color-input::-webkit-color-swatch-wrapper{padding:0}
+    .color-input::-webkit-color-swatch{border:1px solid #454a52;border-radius:10px}
+    .color-code{
+      height:42px;
+      display:flex;
+      align-items:center;
+      padding:0 11px;
+      border:1px solid #343941;
+      border-radius:10px;
+      background:#24272d;
+      color:#b8bcc3;
+      font-size:12px;
+    }
+    .sheet-actions{
+      flex:none;
+      display:grid;
+      grid-template-columns:1fr 1.2fr;
+      gap:9px;
+      padding:11px 14px calc(11px + env(safe-area-inset-bottom));
+      background:rgba(24,26,30,.98);
+      border-top:1px solid #30343b;
+    }
+
+    .viewer{
+      position:fixed;
+      z-index:310;
+      inset:5vh 4vw;
+      max-width:880px;
+      margin:auto;
+      background:#1b1d21;
+      border:1px solid #3b4048;
+      border-radius:18px;
+      box-shadow:var(--shadow);
+      opacity:0;
+      transform:translateY(24px) scale(.985);
+      pointer-events:none;
+      transition:opacity .18s ease, transform .18s ease;
+      display:flex;
+      flex-direction:column;
+      overflow:hidden;
+    }
+    .viewer.open{
+      opacity:1;
+      transform:translateY(0) scale(1);
+      pointer-events:auto;
+    }
+    .viewer-top{
+      height:52px;
+      flex:none;
+      display:flex;
+      align-items:center;
+      justify-content:flex-end;
+      padding:0 10px;
+      border-bottom:1px solid #30343a;
+    }
+    .viewer-close{
+      width:36px;height:36px;
+      border:none;border-radius:10px;
+      color:#d8dade;background:#2b2f35;
+      display:grid;place-items:center;
+    }
+    .viewer-content{
+      flex:1;
+      min-height:0;
+      overflow:auto;
+      padding:14px;
+    }
+    .viewer-body-box{
+      position:relative;
+      min-height:100%;
+      padding:18px 48px 58px 16px;
+      border:1px solid #353a42;
+      border-radius:13px;
+      background:#202329;
+      overflow:auto;
+    }
+    .viewer-copy{
+      position:absolute;
+      right:9px;
+      top:9px;
+      width:36px;height:36px;
+      display:grid;place-items:center;
+      border:none;border-radius:10px;
+      color:var(--accent);
+      background:#2b2f35;
+    }
+    .viewer-text{
+      margin:0;
+      color:#f0f0f1;
+      font-size:15px;
+      line-height:1.72;
+      text-align:left;
+      white-space:pre;
+      min-width:max-content;
+    }
+    .viewer-title{
+      position:absolute;
+      right:14px;
+      bottom:12px;
+      left:14px;
+      color:#9da2aa;
+      text-align:right;
+      font-size:12px;
+      white-space:normal;
+      overflow-wrap:anywhere;
+    }
+
+    .confirm-box{
+      position:fixed;
+      z-index:410;
+      left:50%;
+      top:50%;
+      width:min(88vw, 420px);
+      transform:translate(-50%,-50%) scale(.96);
+      opacity:0;
+      pointer-events:none;
+      background:#202328;
+      border:1px solid #3a3f47;
+      border-radius:16px;
+      box-shadow:var(--shadow);
+      padding:17px;
+      transition:opacity .16s, transform .16s;
+    }
+    .confirm-box.open{
+      opacity:1;
+      transform:translate(-50%,-50%) scale(1);
+      pointer-events:auto;
+    }
+    .confirm-title{margin:0 0 8px;font-size:16px}
+    .confirm-text{margin:0;color:#a9aeb6;font-size:13px;line-height:1.6}
+    .confirm-actions{
+      display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px;
+    }
+    .danger-btn{
+      height:40px;border:none;border-radius:10px;
+      background:var(--danger);color:white;font-weight:800;
+    }
+
+    .toast{
+      position:fixed;
+      z-index:500;
+      left:50%;
+      bottom:calc(76px + env(safe-area-inset-bottom));
+      transform:translate(-50%,18px);
+      padding:9px 14px;
+      border-radius:999px;
+      background:#f0f0f0;
+      color:#151515;
+      font-size:12px;
+      font-weight:800;
+      opacity:0;
+      pointer-events:none;
+      transition:opacity .18s, transform .18s;
+      box-shadow:0 8px 24px rgba(0,0,0,.32);
+      white-space:nowrap;
+    }
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+
+    @media (min-width:700px){
+      :root{--header-h:64px}
+      .app-header{padding-left:24px;padding-right:24px}
+      .search-shell{padding-left:max(20px, calc((100vw - 820px)/2));padding-right:max(20px, calc((100vw - 820px)/2))}
+      main{padding-left:0;padding-right:0}
+      .prompt-list{gap:9px}
+      .summary-title{font-size:15px}
+      .fab{right:max(24px, calc((100vw - 900px)/2))}
+      .sheet{
+        left:50%;
+        right:auto;
+        width:min(680px,100vw);
+        transform:translate(-50%,105%);
+      }
+      .sheet.open{transform:translate(-50%,0)}
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M3.5 7.5 12 3l8.5 4.5V20a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V7.5Z"/>
+          <path d="M8 21v-9h8v9M3.5 7.5H20.5M9 8.5h6"/>
+        </svg>
+      </div>
+      <h1 class="brand-title">プロンプト倉庫</h1>
+    </div>
+    <div id="countBadge" class="count-badge">0</div>
+  </header>
+
+  <section id="searchShell" class="search-shell">
+    <div class="search-row">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>
+        </svg>
+        <input id="searchInput" class="search-input" type="search" placeholder="タイトル・用途・説明・本文を検索" autocomplete="off" />
+        <button id="clearSearch" class="clear-search" type="button" aria-label="検索を消去" hidden>×</button>
+      </div>
+      <select id="sortSelect" class="sort-select" aria-label="並び替え">
+        <option value="newest">新しい順</option>
+        <option value="updated">更新順</option>
+        <option value="title">タイトル順</option>
+        <option value="purpose">用途順</option>
+      </select>
+    </div>
+    <div id="searchMeta" class="search-meta">登録されたプロンプトを表示しています</div>
+  </section>
+
+  <main>
+    <div id="emptyState" class="empty" hidden>
+      <strong>プロンプトがありません</strong>
+      右下の追加ボタンから登録してください。
+    </div>
+    <div id="promptList" class="prompt-list"></div>
+  </main>
+
+  <button id="addButton" class="fab" type="button" aria-label="プロンプトを追加">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+      <path d="M12 5v14M5 12h14"/>
+    </svg>
+  </button>
+
+  <div id="formBackdrop" class="backdrop"></div>
+  <section id="addSheet" class="sheet" aria-modal="true" role="dialog" aria-labelledby="addSheetTitle">
+    <div class="sheet-head">
+      <div class="sheet-handle"></div>
+      <h2 id="addSheetTitle" class="sheet-title">プロンプトを追加</h2>
+    </div>
+    <div class="sheet-scroll">
+      <form id="addForm" class="sheet-form">
+        <div class="field-group">
+          <label for="addTitle">タイトル <span class="required">*</span></label>
+          <input id="addTitle" class="text-input" name="title" maxlength="160" required />
+        </div>
+        <div class="field-group">
+          <label for="addPurpose">用途</label>
+          <input id="addPurpose" class="text-input" name="purpose" maxlength="160" />
+        </div>
+        <div class="field-group">
+          <label for="addDescription">説明</label>
+          <textarea id="addDescription" class="text-area auto-grow" name="description" rows="3"></textarea>
+        </div>
+        <div class="field-group">
+          <label for="addBody">本文</label>
+          <textarea id="addBody" class="text-area auto-grow" name="body" rows="6"></textarea>
+        </div>
+        <div class="field-group">
+          <label for="addColor">用途ラベル色</label>
+          <div class="color-row">
+            <input id="addColor" class="color-input" name="color" type="color" value="#ff8a1f" />
+            <div id="addColorCode" class="color-code">#ff8a1f</div>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="sheet-actions">
+      <button id="cancelAdd" class="secondary-btn" type="button">キャンセル</button>
+      <button id="saveAdd" class="primary-btn" type="button">保存</button>
+    </div>
+  </section>
+
+  <div id="viewerBackdrop" class="backdrop"></div>
+  <section id="viewer" class="viewer" aria-modal="true" role="dialog">
+    <div class="viewer-top">
+      <button id="viewerClose" class="viewer-close" type="button" aria-label="閉じる">×</button>
+    </div>
+    <div class="viewer-content">
+      <div id="viewerSwipeArea" class="viewer-body-box">
+        <button id="viewerCopy" class="viewer-copy" type="button" aria-label="本文をコピー">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/>
+          </svg>
+        </button>
+        <pre id="viewerText" class="viewer-text"></pre>
+        <div id="viewerTitle" class="viewer-title"></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="confirmBackdrop" class="backdrop"></div>
+  <section id="confirmBox" class="confirm-box" role="dialog" aria-modal="true">
+    <h3 id="confirmTitle" class="confirm-title"></h3>
+    <p id="confirmText" class="confirm-text"></p>
+    <div class="confirm-actions">
+      <button id="confirmCancel" class="secondary-btn" type="button">キャンセル</button>
+      <button id="confirmOk" class="danger-btn" type="button">実行</button>
+    </div>
+  </section>
+
+  <div id="toast" class="toast"></div>
+
+  <template id="copyIconTemplate">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/>
+    </svg>
+  </template>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'promptWarehouse.prompts.v1';
+      const state = {
+        prompts: [],
+        expanded: new Set(),
+        editingId: null,
+        viewerPrompt: null,
+        formDirty: false,
+        pendingConfirm: null,
+        lastScrollY: window.scrollY,
+        searchVisible: true
+      };
+
+      const $ = (s, root = document) => root.querySelector(s);
+      const els = {
+        list: $('#promptList'),
+        empty: $('#emptyState'),
+        count: $('#countBadge'),
+        searchShell: $('#searchShell'),
+        search: $('#searchInput'),
+        clear: $('#clearSearch'),
+        sort: $('#sortSelect'),
+        meta: $('#searchMeta'),
+        addButton: $('#addButton'),
+        formBackdrop: $('#formBackdrop'),
+        addSheet: $('#addSheet'),
+        addForm: $('#addForm'),
+        addTitle: $('#addTitle'),
+        addPurpose: $('#addPurpose'),
+        addDescription: $('#addDescription'),
+        addBody: $('#addBody'),
+        addColor: $('#addColor'),
+        addColorCode: $('#addColorCode'),
+        cancelAdd: $('#cancelAdd'),
+        saveAdd: $('#saveAdd'),
+        viewerBackdrop: $('#viewerBackdrop'),
+        viewer: $('#viewer'),
+        viewerClose: $('#viewerClose'),
+        viewerCopy: $('#viewerCopy'),
+        viewerText: $('#viewerText'),
+        viewerTitle: $('#viewerTitle'),
+        viewerSwipeArea: $('#viewerSwipeArea'),
+        confirmBackdrop: $('#confirmBackdrop'),
+        confirmBox: $('#confirmBox'),
+        confirmTitle: $('#confirmTitle'),
+        confirmText: $('#confirmText'),
+        confirmCancel: $('#confirmCancel'),
+        confirmOk: $('#confirmOk'),
+        toast: $('#toast'),
+        copyIconTemplate: $('#copyIconTemplate')
+      };
+
+      const nowIso = () => new Date().toISOString();
+      const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+      const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'
+      }[ch]));
+
+      function load() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          state.prompts = Array.isArray(parsed) ? parsed.map(item => ({
+            id: item.id || uid(),
+            title: String(item.title || ''),
+            purpose: String(item.purpose || ''),
+            description: String(item.description || ''),
+            body: String(item.body || ''),
+            color: /^#[0-9a-f]{6}$/i.test(item.color || '') ? item.color : '#ff8a1f',
+            createdAt: item.createdAt || nowIso(),
+            updatedAt: item.updatedAt || item.createdAt || nowIso()
+          })).filter(item => item.title.trim()) : [];
+        } catch {
+          state.prompts = [];
+        }
+      }
+
+      function save() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.prompts));
+      }
+
+      function normalize(text) {
+        return String(text || '').toLocaleLowerCase('ja-JP').normalize('NFKC');
+      }
+
+      function getVisiblePrompts() {
+        const q = normalize(els.search.value.trim());
+        let list = state.prompts.filter(p => {
+          if (!q) return true;
+          return [p.title,p.purpose,p.description,p.body].some(v => normalize(v).includes(q));
+        });
+
+        const collator = new Intl.Collator('ja', { sensitivity:'base', numeric:true });
+        list.sort((a,b) => {
+          switch (els.sort.value) {
+            case 'updated':
+              return new Date(b.updatedAt) - new Date(a.updatedAt);
+            case 'title':
+              return collator.compare(a.title, b.title);
+            case 'purpose':
+              return collator.compare(a.purpose || '\uffff', b.purpose || '\uffff') || collator.compare(a.title,b.title);
+            case 'newest':
+            default:
+              return new Date(b.createdAt) - new Date(a.createdAt);
+          }
+        });
+        return list;
+      }
+
+      function formatDate(iso) {
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '';
+        return new Intl.DateTimeFormat('ja-JP', {
+          month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'
+        }).format(d);
+      }
+
+      function iconCopy() {
+        return els.copyIconTemplate.innerHTML;
+      }
+
+      function render() {
+        const visible = getVisiblePrompts();
+        els.count.textContent = state.prompts.length;
+        els.clear.hidden = !els.search.value;
+        els.empty.hidden = visible.length > 0;
+        if (!visible.length) {
+          els.empty.innerHTML = els.search.value.trim()
+            ? '<strong>一致するプロンプトがありません</strong>検索条件を変更してください。'
+            : '<strong>プロンプトがありません</strong>右下の追加ボタンから登録してください。';
+        }
+
+        els.meta.textContent = els.search.value.trim()
+          ? `${visible.length}件一致 / 全${state.prompts.length}件`
+          : `全${state.prompts.length}件を表示`;
+
+        els.list.innerHTML = visible.map(p => renderCard(p)).join('');
+        bindAutoGrow();
+      }
+
+      function displayValue(value) {
+        return value ? escapeHtml(value) : '<span class="empty-value">未入力</span>';
+      }
+
+      function renderCard(p) {
+        const expanded = state.expanded.has(p.id);
+        const editing = state.editingId === p.id;
+        return `
+          <article class="prompt-card ${expanded ? 'expanded' : ''} ${editing ? 'editing' : ''}" data-id="${p.id}">
+            <div class="card-summary">
+              <div class="summary-main">
+                <div class="summary-title">${escapeHtml(p.title)}</div>
+                <div class="summary-bottom">
+                  <div class="purpose-label">
+                    <span class="purpose-dot" style="background:${escapeHtml(p.color)}"></span>
+                    <span class="purpose-text">${escapeHtml(p.purpose || '未入力')}</span>
+                  </div>
+                  <span class="updated-text">${formatDate(p.updatedAt)}</span>
+                </div>
+              </div>
+              <button class="toggle-card" type="button" aria-label="${expanded ? '閉じる' : '開く'}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m7 9 5 5 5-5"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="card-details">
+              ${renderDetailField('タイトル', p.title, 'title', false)}
+              ${renderDetailField('用途', p.purpose, 'purpose', false)}
+              ${renderDetailField('説明', p.description, 'description', false)}
+              ${renderDetailField('本文', p.body, 'body', true)}
+              <div class="card-actions">
+                <button class="action-btn action-copy" data-action="copy-all" type="button">コピー</button>
+                <button class="action-btn action-edit" data-action="edit" type="button">編集</button>
+                <button class="action-btn action-delete" data-action="delete" type="button">削除</button>
+              </div>
+            </div>
+
+            <div class="inline-edit">
+              <div class="inline-grid">
+                <div class="field-group">
+                  <label>タイトル <span class="required">*</span></label>
+                  <input class="text-input edit-title" value="${escapeHtml(p.title)}" maxlength="160">
+                </div>
+                <div class="field-group">
+                  <label>用途</label>
+                  <input class="text-input edit-purpose" value="${escapeHtml(p.purpose)}" maxlength="160">
+                </div>
+                <div class="field-group">
+                  <label>説明</label>
+                  <textarea class="text-area auto-grow edit-description" rows="3">${escapeHtml(p.description)}</textarea>
+                </div>
+                <div class="field-group">
+                  <label>本文</label>
+                  <textarea class="text-area auto-grow edit-body" rows="6">${escapeHtml(p.body)}</textarea>
+                </div>
+                <div class="field-group">
+                  <label>用途ラベル色</label>
+                  <div class="color-row">
+                    <input class="color-input edit-color" type="color" value="${escapeHtml(p.color)}">
+                    <div class="color-code edit-color-code">${escapeHtml(p.color)}</div>
+                  </div>
+                </div>
+              </div>
+              <div class="inline-actions">
+                <button class="secondary-btn" data-action="cancel-edit" type="button">キャンセル</button>
+                <button class="primary-btn" data-action="save-edit" type="button">保存</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+
+      function renderDetailField(label, value, field, bodyField) {
+        const cls = value ? '' : 'empty-value';
+        const bodyCls = bodyField ? 'body-preview' : '';
+        const action = bodyField ? 'open-viewer' : '';
+        return `
+          <section class="detail-field">
+            <span class="detail-label">${label}</span>
+            <p class="detail-value ${cls} ${bodyCls}" ${action ? `data-action="${action}"` : ''}>
+              ${value ? escapeHtml(value) : '未入力'}
+            </p>
+            <button class="copy-field" data-action="copy-field" data-field="${field}" type="button" aria-label="${label}をコピー">
+              ${iconCopy()}
+            </button>
+          </section>
+        `;
+      }
+
+      function bindAutoGrow(root = document) {
+        root.querySelectorAll('.auto-grow').forEach(area => {
+          autoGrow(area);
+          if (!area.dataset.bound) {
+            area.addEventListener('input', () => autoGrow(area));
+            area.dataset.bound = '1';
+          }
+        });
+      }
+
+      function autoGrow(area) {
+        area.style.height = 'auto';
+        area.style.height = Math.max(area.scrollHeight, 86) + 'px';
+      }
+
+      async function copyText(text, success = 'コピーしました') {
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+        showToast(success);
+      }
+
+      let toastTimer;
+      function showToast(message) {
+        clearTimeout(toastTimer);
+        els.toast.textContent = message;
+        els.toast.classList.add('show');
+        toastTimer = setTimeout(() => els.toast.classList.remove('show'), 1400);
+      }
+
+      function openAdd() {
+        els.addForm.reset();
+        els.addColor.value = '#ff8a1f';
+        els.addColorCode.textContent = '#ff8a1f';
+        state.formDirty = false;
+        els.formBackdrop.classList.add('open');
+        els.addSheet.classList.add('open');
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => els.addTitle.focus(), 260);
+        bindAutoGrow(els.addForm);
+      }
+
+      function closeAdd(force = false) {
+        if (!force && state.formDirty) {
+          openConfirm(
+            '入力内容を破棄しますか？',
+            '保存していない入力内容は失われます。',
+            () => closeAdd(true),
+            '破棄'
+          );
+          return;
+        }
+        els.formBackdrop.classList.remove('open');
+        els.addSheet.classList.remove('open');
+        document.body.style.overflow = '';
+        state.formDirty = false;
+      }
+
+      function saveNewPrompt() {
+        const data = new FormData(els.addForm);
+        const title = String(data.get('title') || '').trim();
+        if (!title) {
+          showToast('タイトルを入力してください');
+          els.addTitle.focus();
+          return;
+        }
+        const stamp = nowIso();
+        state.prompts.unshift({
+          id: uid(),
+          title,
+          purpose: String(data.get('purpose') || '').trim(),
+          description: String(data.get('description') || ''),
+          body: String(data.get('body') || ''),
+          color: String(data.get('color') || '#ff8a1f'),
+          createdAt: stamp,
+          updatedAt: stamp
+        });
+        save();
+        closeAdd(true);
+        render();
+        showToast('保存しました');
+      }
+
+      function findPrompt(id) {
+        return state.prompts.find(p => p.id === id);
+      }
+
+      function startEdit(id) {
+        state.editingId = id;
+        state.expanded.add(id);
+        render();
+        const card = els.list.querySelector(`[data-id="${CSS.escape(id)}"]`);
+        card?.scrollIntoView({behavior:'smooth', block:'center'});
+      }
+
+      function saveEdit(card, id) {
+        const prompt = findPrompt(id);
+        if (!prompt) return;
+        const title = $('.edit-title', card).value.trim();
+        if (!title) {
+          showToast('タイトルを入力してください');
+          $('.edit-title', card).focus();
+          return;
+        }
+        prompt.title = title;
+        prompt.purpose = $('.edit-purpose', card).value.trim();
+        prompt.description = $('.edit-description', card).value;
+        prompt.body = $('.edit-body', card).value;
+        prompt.color = $('.edit-color', card).value;
+        prompt.updatedAt = nowIso();
+        state.editingId = null;
+        save();
+        render();
+        showToast('更新しました');
+      }
+
+      function deletePrompt(id) {
+        const prompt = findPrompt(id);
+        if (!prompt) return;
+        openConfirm(
+          '削除しますか？',
+          `「${prompt.title}」を削除します。この操作は元に戻せません。`,
+          () => {
+            state.prompts = state.prompts.filter(p => p.id !== id);
+            state.expanded.delete(id);
+            if (state.editingId === id) state.editingId = null;
+            save();
+            render();
+            showToast('削除しました');
+          },
+          '削除'
+        );
+      }
+
+      function combinedPrompt(p) {
+        return [
+          `タイトル\n${p.title || '未入力'}`,
+          `用途\n${p.purpose || '未入力'}`,
+          `説明\n${p.description || '未入力'}`,
+          `本文\n${p.body || '未入力'}`
+        ].join('\n\n');
+      }
+
+      function openViewer(prompt) {
+        if (!prompt) return;
+        state.viewerPrompt = prompt;
+        els.viewerText.textContent = prompt.body || '未入力';
+        els.viewerTitle.textContent = prompt.title;
+        els.viewerBackdrop.classList.add('open');
+        els.viewer.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeViewer() {
+        els.viewerBackdrop.classList.remove('open');
+        els.viewer.classList.remove('open');
+        document.body.style.overflow = '';
+        state.viewerPrompt = null;
+      }
+
+      function openConfirm(title, text, onOk, okLabel = '実行') {
+        state.pendingConfirm = onOk;
+        els.confirmTitle.textContent = title;
+        els.confirmText.textContent = text;
+        els.confirmOk.textContent = okLabel;
+        els.confirmBackdrop.classList.add('open');
+        els.confirmBox.classList.add('open');
+      }
+
+      function closeConfirm(run = false) {
+        const fn = state.pendingConfirm;
+        els.confirmBackdrop.classList.remove('open');
+        els.confirmBox.classList.remove('open');
+        state.pendingConfirm = null;
+        if (run && typeof fn === 'function') fn();
+      }
+
+      els.addButton.addEventListener('click', openAdd);
+      els.cancelAdd.addEventListener('click', () => closeAdd(false));
+      els.saveAdd.addEventListener('click', saveNewPrompt);
+      els.addForm.addEventListener('input', () => state.formDirty = true);
+      els.addColor.addEventListener('input', () => {
+        els.addColorCode.textContent = els.addColor.value;
+        state.formDirty = true;
+      });
+
+      els.search.addEventListener('input', render);
+      els.clear.addEventListener('click', () => {
+        els.search.value = '';
+        els.search.focus();
+        render();
+      });
+      els.sort.addEventListener('change', render);
+
+      els.list.addEventListener('input', e => {
+        if (e.target.classList.contains('edit-color')) {
+          const card = e.target.closest('.prompt-card');
+          $('.edit-color-code', card).textContent = e.target.value;
+        }
+      });
+
+      els.list.addEventListener('click', e => {
+        const card = e.target.closest('.prompt-card');
+        if (!card) return;
+        const id = card.dataset.id;
+        const prompt = findPrompt(id);
+        const toggle = e.target.closest('.toggle-card');
+        if (toggle) {
+          if (state.expanded.has(id)) state.expanded.delete(id);
+          else state.expanded.add(id);
+          if (state.editingId === id && !state.expanded.has(id)) state.editingId = null;
+          render();
+          return;
+        }
+        const actionEl = e.target.closest('[data-action]');
+        if (!actionEl || !prompt) return;
+        const action = actionEl.dataset.action;
+
+        if (action === 'copy-field') {
+          copyText(prompt[actionEl.dataset.field] || '');
+        } else if (action === 'copy-all') {
+          copyText(combinedPrompt(prompt), '全項目をコピーしました');
+        } else if (action === 'edit') {
+          startEdit(id);
+        } else if (action === 'delete') {
+          deletePrompt(id);
+        } else if (action === 'cancel-edit') {
+          state.editingId = null;
+          render();
+        } else if (action === 'save-edit') {
+          saveEdit(card, id);
+        } else if (action === 'open-viewer') {
+          openViewer(prompt);
+        }
+      });
+
+      els.viewerClose.addEventListener('click', closeViewer);
+      els.viewerBackdrop.addEventListener('click', closeViewer);
+      els.viewerCopy.addEventListener('click', () => {
+        if (state.viewerPrompt) copyText(state.viewerPrompt.body || '', '本文をコピーしました');
+      });
+
+      let swipeStartY = null;
+      els.viewerSwipeArea.addEventListener('touchstart', e => {
+        swipeStartY = e.touches[0].clientY;
+      }, {passive:true});
+      els.viewerSwipeArea.addEventListener('touchend', e => {
+        if (swipeStartY == null) return;
+        const delta = e.changedTouches[0].clientY - swipeStartY;
+        swipeStartY = null;
+        if (delta > 90) closeViewer();
+      }, {passive:true});
+
+      els.confirmCancel.addEventListener('click', () => closeConfirm(false));
+      els.confirmOk.addEventListener('click', () => closeConfirm(true));
+      els.confirmBackdrop.addEventListener('click', () => closeConfirm(false));
+
+      window.addEventListener('scroll', () => {
+        if (els.addSheet.classList.contains('open') || els.viewer.classList.contains('open')) return;
+        const y = window.scrollY;
+        const delta = y - state.lastScrollY;
+        if (y < 20) {
+          state.searchVisible = true;
+        } else if (delta > 8) {
+          state.searchVisible = false;
+        } else if (delta < -8) {
+          state.searchVisible = true;
+        }
+        els.searchShell.classList.toggle('hidden-on-scroll', !state.searchVisible);
+        document.body.classList.toggle('search-hidden', !state.searchVisible);
+        state.lastScrollY = y;
+      }, {passive:true});
+
+      document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        if (els.confirmBox.classList.contains('open')) closeConfirm(false);
+        else if (els.viewer.classList.contains('open')) closeViewer();
+        else if (els.addSheet.classList.contains('open')) closeAdd(false);
+      });
+
+      load();
+      render();
+      bindAutoGrow();
+    })();
+  </script>
+</body>
+</html>
