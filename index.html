@@ -3,1321 +3,1616 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#171717" />
-  <title>プロンプト倉庫</title>
+  <meta name="theme-color" content="#f7f2e7" />
+  <title>ぷろんぷと倉庫</title>
   <style>
-    :root{
-      --bg:#111214;
-      --panel:#191b1f;
-      --panel-2:#21242a;
-      --panel-3:#2a2e35;
-      --line:#343941;
-      --text:#f4f4f5;
-      --muted:#9298a1;
-      --muted-2:#666c75;
-      --accent:#ff8a1f;
-      --accent-2:#ff9f43;
-      --danger:#e05252;
-      --shadow:0 12px 30px rgba(0,0,0,.35);
-      --radius:16px;
-      --header-h:58px;
-      --search-h:76px;
+    :root {
+      --color-bg: #f7f2e7;
+      --color-surface: #fffdf7;
+      --color-surface-sub: #f2ecdf;
+      --color-text: #3d3428;
+      --color-text-sub: #766b5e;
+      --color-border: #d8ccb8;
+      --color-green: #668348;
+      --color-green-dark: #486333;
+      --color-green-light: #dfe8cf;
+      --color-brown: #8a6240;
+      --color-brown-dark: #60442f;
+      --color-brown-light: #e5d4bd;
+      --color-orange: #e89528;
+      --color-orange-dark: #c87412;
+      --color-danger: #b85b48;
+      --color-danger-light: #f2d9d2;
+      --color-shadow: rgba(76, 61, 42, 0.12);
+      --header-height: 124px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
-    *{box-sizing:border-box}
-    html{background:var(--bg); color-scheme:dark}
-    body{
-      margin:0;
-      min-height:100vh;
+    * { box-sizing: border-box; }
+    html { background: var(--color-bg); }
+    body {
+      margin: 0;
+      color: var(--color-text);
       background:
-        radial-gradient(circle at top right, rgba(255,138,31,.07), transparent 28%),
-        var(--bg);
-      color:var(--text);
-      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
-      overflow-x:hidden;
-    }
-    button,input,textarea,select{font:inherit}
-    button{touch-action:manipulation}
-    [hidden]{display:none!important}
-
-    .app-header{
-      position:fixed;
-      inset:0 0 auto 0;
-      height:var(--header-h);
-      z-index:100;
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap:12px;
-      padding:0 14px;
-      padding-top:env(safe-area-inset-top);
-      background:rgba(20,21,24,.94);
-      border-bottom:1px solid rgba(255,255,255,.06);
-      backdrop-filter:blur(14px);
-    }
-    .brand{
-      display:flex;
-      align-items:center;
-      gap:10px;
-      min-width:0;
-    }
-    .brand-icon{
-      width:34px;
-      height:34px;
-      display:grid;
-      place-items:center;
-      flex:none;
-      border-radius:10px;
-      background:#2a2119;
-      color:var(--accent);
-      border:1px solid rgba(255,138,31,.24);
-    }
-    .brand-title{
-      margin:0;
-      font-size:17px;
-      letter-spacing:.02em;
-      white-space:nowrap;
-    }
-    .count-badge{
-      min-width:32px;
-      height:27px;
-      padding:0 9px;
-      display:grid;
-      place-items:center;
-      border-radius:999px;
-      color:#d7d9dd;
-      background:#292c31;
-      border:1px solid #353941;
-      font-size:12px;
-      font-weight:700;
+        radial-gradient(circle at 15% 8%, rgba(102, 131, 72, 0.06), transparent 26%),
+        radial-gradient(circle at 90% 15%, rgba(138, 98, 64, 0.05), transparent 24%),
+        var(--color-bg);
+      font-family:
+        -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN",
+        "Yu Gothic", sans-serif;
+      min-height: 100vh;
     }
 
-    .search-shell{
-      position:fixed;
-      top:var(--header-h);
-      left:0;
-      right:0;
-      z-index:90;
-      height:var(--search-h);
-      padding:10px 12px 9px;
-      background:linear-gradient(to bottom, rgba(17,18,20,.98), rgba(17,18,20,.92));
-      border-bottom:1px solid rgba(255,255,255,.05);
-      transition:transform .22s ease, opacity .22s ease;
-    }
-    .search-shell.hidden-on-scroll{
-      transform:translateY(calc(-1 * var(--search-h)));
-      opacity:0;
-      pointer-events:none;
-    }
-    .search-row{
-      display:grid;
-      grid-template-columns:1fr auto;
-      gap:8px;
-    }
-    .search-box{
-      position:relative;
-    }
-    .search-box svg{
-      position:absolute;
-      left:11px;
-      top:50%;
-      transform:translateY(-50%);
-      width:18px;
-      height:18px;
-      color:#858b94;
-      pointer-events:none;
-    }
-    .search-input{
-      width:100%;
-      height:42px;
-      border:none;
-      outline:none;
-      color:var(--text);
-      background:#202328;
-      border:1px solid #30343b;
-      border-radius:12px;
-      padding:0 36px 0 38px;
-      transition:border-color .16s, box-shadow .16s;
-    }
-    .search-input:focus{
-      border-color:rgba(255,138,31,.8);
-      box-shadow:0 0 0 3px rgba(255,138,31,.12);
-    }
-    .clear-search{
-      position:absolute;
-      right:6px;
-      top:50%;
-      transform:translateY(-50%);
-      width:30px;
-      height:30px;
-      display:grid;
-      place-items:center;
-      border:none;
-      border-radius:8px;
-      background:transparent;
-      color:#8d939c;
-    }
-    .sort-select{
-      height:42px;
-      max-width:126px;
-      border-radius:12px;
-      color:#e8e8ea;
-      background:#202328;
-      border:1px solid #30343b;
-      padding:0 30px 0 10px;
-      outline:none;
-    }
-    .search-meta{
-      margin-top:7px;
-      min-height:16px;
-      color:#7f858e;
-      font-size:11px;
-      padding-left:2px;
+    button, input, textarea, select { font: inherit; }
+    button { color: inherit; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 3px solid rgba(102, 131, 72, 0.35); outline-offset: 2px; }
+
+    .app-shell { min-height: 100vh; }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 253, 247, 0.96);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--color-border);
+      box-shadow: 0 4px 14px rgba(76, 61, 42, 0.06);
+      transition: transform .22s ease, padding .22s ease;
     }
 
-    main{
-      width:min(100%, 820px);
-      margin:0 auto;
-      padding:
-        calc(var(--header-h) + var(--search-h) + 10px)
-        10px
-        calc(92px + env(safe-area-inset-bottom));
-      transition:padding-top .22s ease;
-    }
-    body.search-hidden main{
-      padding-top:calc(var(--header-h) + 12px);
+    .header-inner {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 10px 14px 12px;
     }
 
-    .empty{
-      margin:36px auto;
-      padding:30px 20px;
-      max-width:500px;
-      text-align:center;
-      color:#8f949d;
-      background:#17191d;
-      border:1px dashed #343840;
-      border-radius:18px;
-    }
-    .empty strong{display:block;color:#d8dade;margin-bottom:7px}
-
-    .prompt-list{
-      display:flex;
-      flex-direction:column;
-      gap:7px;
-    }
-    .prompt-card{
-      background:rgba(28,30,34,.96);
-      border:1px solid #30343a;
-      border-radius:14px;
-      overflow:hidden;
-      box-shadow:0 4px 14px rgba(0,0,0,.16);
-    }
-    .card-summary{
-      min-height:64px;
-      display:grid;
-      grid-template-columns:minmax(0,1fr) 48px;
-      align-items:stretch;
-    }
-    .summary-main{
-      min-width:0;
-      padding:10px 8px 10px 12px;
-    }
-    .summary-title{
-      font-size:14px;
-      font-weight:750;
-      line-height:1.35;
-      overflow:hidden;
-      text-overflow:ellipsis;
-      white-space:nowrap;
-      color:#f5f5f6;
-    }
-    .summary-bottom{
-      display:flex;
-      align-items:center;
-      gap:8px;
-      margin-top:8px;
-      min-width:0;
-    }
-    .purpose-label{
-      max-width:64%;
-      display:inline-flex;
-      align-items:center;
-      gap:6px;
-      min-width:0;
-      border-radius:999px;
-      padding:3px 8px 3px 7px;
-      background:#25282e;
-      border:1px solid #353941;
-      color:#c9ccd2;
-      font-size:11px;
-    }
-    .purpose-dot{
-      width:8px;
-      height:8px;
-      border-radius:50%;
-      flex:none;
-      background:var(--accent);
-      box-shadow:0 0 0 2px rgba(255,255,255,.06);
-    }
-    .purpose-text{
-      overflow:hidden;
-      text-overflow:ellipsis;
-      white-space:nowrap;
-    }
-    .updated-text{
-      margin-left:auto;
-      flex:none;
-      color:#6f757e;
-      font-size:10px;
-    }
-    .toggle-card{
-      border:none;
-      border-left:1px solid rgba(255,255,255,.055);
-      background:transparent;
-      color:#9ba0a8;
-      display:grid;
-      place-items:center;
-      padding:0;
-    }
-    .toggle-card svg{
-      width:21px;
-      height:21px;
-      transition:transform .18s ease;
-    }
-    .prompt-card.expanded .toggle-card svg{transform:rotate(180deg)}
-    .card-details{
-      display:none;
-      border-top:1px solid #30343a;
-      padding:9px;
-      background:#181a1e;
-    }
-    .prompt-card.expanded .card-details{display:block}
-
-    .detail-field{
-      position:relative;
-      padding:8px 38px 9px 9px;
-      margin-bottom:7px;
-      border-radius:10px;
-      background:#21242a;
-      border:1px solid #2f343b;
-      min-height:50px;
-    }
-    .detail-field:last-of-type{margin-bottom:9px}
-    .detail-label{
-      display:block;
-      color:#858b94;
-      font-size:10px;
-      font-weight:700;
-      letter-spacing:.06em;
-      margin-bottom:5px;
-    }
-    .detail-value{
-      margin:0;
-      color:#e7e8ea;
-      font-size:13px;
-      line-height:1.55;
-      white-space:pre-wrap;
-      overflow-wrap:anywhere;
-    }
-    .detail-value.empty-value{
-      color:#686e77;
-      font-style:italic;
-    }
-    .body-preview{
-      display:-webkit-box;
-      -webkit-line-clamp:3;
-      -webkit-box-orient:vertical;
-      overflow:hidden;
-      cursor:pointer;
-    }
-    .copy-field{
-      position:absolute;
-      top:6px;
-      right:6px;
-      width:30px;
-      height:30px;
-      border:none;
-      border-radius:8px;
-      display:grid;
-      place-items:center;
-      color:#a5aab1;
-      background:transparent;
-    }
-    .copy-field:active{background:#30343a}
-    .copy-field svg{width:16px;height:16px}
-
-    .card-actions{
-      display:grid;
-      grid-template-columns:1fr 1fr 1fr;
-      gap:7px;
-    }
-    .action-btn{
-      height:38px;
-      border:none;
-      border-radius:10px;
-      font-weight:750;
-      font-size:12px;
-    }
-    .action-copy{color:#161616;background:var(--accent)}
-    .action-edit{color:#e4e5e7;background:#3a3e45}
-    .action-delete{color:#fff;background:#9d3c3c}
-
-    .inline-edit{
-      display:none;
-      padding:10px;
-      background:#1c1f23;
-      border-top:1px solid #30343a;
-    }
-    .prompt-card.editing .card-details{display:none}
-    .prompt-card.editing .inline-edit{display:block}
-    .inline-grid{display:grid;gap:8px}
-    .field-group label{
-      display:block;
-      margin:0 0 5px 2px;
-      color:#989ea7;
-      font-size:11px;
-      font-weight:700;
-    }
-    .text-input,.text-area{
-      width:100%;
-      border:1px solid #363b43;
-      outline:none;
-      border-radius:10px;
-      color:var(--text);
-      background:#24272d;
-      padding:10px 11px;
-      font-size:13px;
-    }
-    .text-input:focus,.text-area:focus{
-      border-color:var(--accent);
-      box-shadow:0 0 0 3px rgba(255,138,31,.11);
-    }
-    .text-area{
-      min-height:86px;
-      resize:vertical;
-      line-height:1.5;
-    }
-    .inline-actions{
-      display:grid;
-      grid-template-columns:1fr 1fr;
-      gap:8px;
-      margin-top:10px;
-    }
-    .secondary-btn,.primary-btn{
-      height:40px;
-      border:none;
-      border-radius:10px;
-      font-weight:800;
-    }
-    .secondary-btn{background:#343840;color:#ececee}
-    .primary-btn{background:var(--accent);color:#181818}
-
-    .fab{
-      position:fixed;
-      z-index:120;
-      right:14px;
-      bottom:calc(16px + env(safe-area-inset-bottom));
-      width:48px;
-      height:48px;
-      border:none;
-      border-radius:15px;
-      background:var(--accent);
-      color:#171717;
-      box-shadow:0 10px 24px rgba(0,0,0,.38), 0 0 0 1px rgba(255,255,255,.12) inset;
-      display:grid;
-      place-items:center;
-    }
-    .fab svg{width:23px;height:23px}
-
-    .backdrop{
-      position:fixed;
-      inset:0;
-      z-index:200;
-      background:rgba(0,0,0,.68);
-      opacity:0;
-      pointer-events:none;
-      transition:opacity .2s ease;
-    }
-    .backdrop.open{opacity:1;pointer-events:auto}
-
-    .sheet{
-      position:fixed;
-      z-index:210;
-      left:0;
-      right:0;
-      bottom:0;
-      height:min(85dvh, 850px);
-      display:flex;
-      flex-direction:column;
-      background:#1a1c20;
-      border-radius:22px 22px 0 0;
-      box-shadow:0 -16px 40px rgba(0,0,0,.42);
-      transform:translateY(105%);
-      transition:transform .25s ease;
-      overflow:hidden;
-    }
-    .sheet.open{transform:translateY(0)}
-    .sheet-head{
-      padding:13px 16px 10px;
-      border-bottom:1px solid #30343b;
-      flex:none;
-    }
-    .sheet-handle{
-      width:38px;
-      height:4px;
-      border-radius:999px;
-      background:#494e57;
-      margin:0 auto 12px;
-    }
-    .sheet-title{
-      margin:0;
-      font-size:16px;
-    }
-    .sheet-scroll{
-      flex:1;
-      overflow-y:auto;
-      padding:14px 14px 22px;
-      overscroll-behavior:contain;
-    }
-    .sheet-form{display:grid;gap:13px}
-    .required{color:var(--accent)}
-    .color-row{
-      display:grid;
-      grid-template-columns:52px 1fr;
-      align-items:center;
-      gap:10px;
-    }
-    .color-input{
-      width:52px;
-      height:42px;
-      border:none;
-      padding:0;
-      background:transparent;
-    }
-    .color-input::-webkit-color-swatch-wrapper{padding:0}
-    .color-input::-webkit-color-swatch{border:1px solid #454a52;border-radius:10px}
-    .color-code{
-      height:42px;
-      display:flex;
-      align-items:center;
-      padding:0 11px;
-      border:1px solid #343941;
-      border-radius:10px;
-      background:#24272d;
-      color:#b8bcc3;
-      font-size:12px;
-    }
-    .sheet-actions{
-      flex:none;
-      display:grid;
-      grid-template-columns:1fr 1.2fr;
-      gap:9px;
-      padding:11px 14px calc(11px + env(safe-area-inset-bottom));
-      background:rgba(24,26,30,.98);
-      border-top:1px solid #30343b;
+    .header-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 48px;
     }
 
-    .viewer{
-      position:fixed;
-      z-index:310;
-      inset:5vh 4vw;
-      max-width:880px;
-      margin:auto;
-      background:#1b1d21;
-      border:1px solid #3b4048;
-      border-radius:18px;
-      box-shadow:var(--shadow);
-      opacity:0;
-      transform:translateY(24px) scale(.985);
-      pointer-events:none;
-      transition:opacity .18s ease, transform .18s ease;
-      display:flex;
-      flex-direction:column;
-      overflow:hidden;
-    }
-    .viewer.open{
-      opacity:1;
-      transform:translateY(0) scale(1);
-      pointer-events:auto;
-    }
-    .viewer-top{
-      height:52px;
-      flex:none;
-      display:flex;
-      align-items:center;
-      justify-content:flex-end;
-      padding:0 10px;
-      border-bottom:1px solid #30343a;
-    }
-    .viewer-close{
-      width:36px;height:36px;
-      border:none;border-radius:10px;
-      color:#d8dade;background:#2b2f35;
-      display:grid;place-items:center;
-    }
-    .viewer-content{
-      flex:1;
-      min-height:0;
-      overflow:auto;
-      padding:14px;
-    }
-    .viewer-body-box{
-      position:relative;
-      min-height:100%;
-      padding:18px 48px 58px 16px;
-      border:1px solid #353a42;
-      border-radius:13px;
-      background:#202329;
-      overflow:auto;
-    }
-    .viewer-copy{
-      position:absolute;
-      right:9px;
-      top:9px;
-      width:36px;height:36px;
-      display:grid;place-items:center;
-      border:none;border-radius:10px;
-      color:var(--accent);
-      background:#2b2f35;
-    }
-    .viewer-text{
-      margin:0;
-      color:#f0f0f1;
-      font-size:15px;
-      line-height:1.72;
-      text-align:left;
-      white-space:pre;
-      min-width:max-content;
-    }
-    .viewer-title{
-      position:absolute;
-      right:14px;
-      bottom:12px;
-      left:14px;
-      color:#9da2aa;
-      text-align:right;
-      font-size:12px;
-      white-space:normal;
-      overflow-wrap:anywhere;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
     }
 
-    .confirm-box{
-      position:fixed;
-      z-index:410;
-      left:50%;
-      top:50%;
-      width:min(88vw, 420px);
-      transform:translate(-50%,-50%) scale(.96);
-      opacity:0;
-      pointer-events:none;
-      background:#202328;
-      border:1px solid #3a3f47;
-      border-radius:16px;
-      box-shadow:var(--shadow);
-      padding:17px;
-      transition:opacity .16s, transform .16s;
-    }
-    .confirm-box.open{
-      opacity:1;
-      transform:translate(-50%,-50%) scale(1);
-      pointer-events:auto;
-    }
-    .confirm-title{margin:0 0 8px;font-size:16px}
-    .confirm-text{margin:0;color:#a9aeb6;font-size:13px;line-height:1.6}
-    .confirm-actions{
-      display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px;
-    }
-    .danger-btn{
-      height:40px;border:none;border-radius:10px;
-      background:var(--danger);color:white;font-weight:800;
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      flex: 0 0 38px;
+      border-radius: 12px;
+      background: var(--color-brown-light);
+      display: grid;
+      place-items: center;
+      box-shadow: inset 0 0 0 1px rgba(96, 68, 47, .12);
     }
 
-    .toast{
-      position:fixed;
-      z-index:500;
-      left:50%;
-      bottom:calc(76px + env(safe-area-inset-bottom));
-      transform:translate(-50%,18px);
-      padding:9px 14px;
-      border-radius:999px;
-      background:#f0f0f0;
-      color:#151515;
-      font-size:12px;
-      font-weight:800;
-      opacity:0;
-      pointer-events:none;
-      transition:opacity .18s, transform .18s;
-      box-shadow:0 8px 24px rgba(0,0,0,.32);
-      white-space:nowrap;
+    .brand-title {
+      margin: 0;
+      font-family: "Zen Maru Gothic", "M PLUS Rounded 1c",
+        "Hiragino Maru Gothic ProN", sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: .02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .toast.show{opacity:1;transform:translate(-50%,0)}
 
-    @media (min-width:700px){
-      :root{--header-h:64px}
-      .app-header{padding-left:24px;padding-right:24px}
-      .search-shell{padding-left:max(20px, calc((100vw - 820px)/2));padding-right:max(20px, calc((100vw - 820px)/2))}
-      main{padding-left:0;padding-right:0}
-      .prompt-list{gap:9px}
-      .summary-title{font-size:15px}
-      .fab{right:max(24px, calc((100vw - 900px)/2))}
-      .sheet{
-        left:50%;
-        right:auto;
-        width:min(680px,100vw);
-        transform:translate(-50%,105%);
+    .icon-button, .expand-button {
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .icon-button:hover, .expand-button:hover { background: var(--color-surface-sub); }
+    .icon-button svg, .expand-button svg { width: 21px; height: 21px; }
+
+    .search-wrap {
+      position: relative;
+      max-height: 60px;
+      opacity: 1;
+      overflow: hidden;
+      transition: max-height .22s ease, opacity .18s ease, margin .22s ease;
+    }
+
+    .app-header.compact .search-wrap {
+      max-height: 0;
+      opacity: 0;
+      margin: 0;
+    }
+
+    .search-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 42px 10px 42px;
+      border: 1px solid var(--color-border);
+      border-radius: 14px;
+      background: var(--color-surface);
+      color: var(--color-text);
+      box-shadow: inset 0 1px 2px rgba(76,61,42,.04);
+    }
+
+    .search-input:focus { border-color: var(--color-green); outline: none; box-shadow: 0 0 0 3px rgba(102,131,72,.16); }
+    .search-leading { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--color-text-sub); }
+    .search-clear {
+      position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+      width: 40px; height: 40px; border: 0; border-radius: 10px;
+      background: transparent; cursor: pointer; color: var(--color-text-sub);
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 14px 14px calc(96px + var(--safe-bottom));
+    }
+
+    .summary-bar {
+      min-height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 2px 2px 10px;
+      color: var(--color-text-sub);
+      font-size: 12px;
+    }
+
+    .prompt-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .prompt-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: 12px;
+      box-shadow: 0 3px 10px var(--color-shadow);
+      overflow: hidden;
+    }
+
+    .card-head {
+      display: grid;
+      grid-template-columns: 34px minmax(0, 1fr) 44px;
+      align-items: center;
+      gap: 8px;
+      min-height: 64px;
+      padding: 8px 8px 8px 12px;
+    }
+
+    .card-mark {
+      width: 32px; height: 32px; border-radius: 10px;
+      display: grid; place-items: center;
+      background: var(--color-green-light); color: var(--color-green-dark);
+    }
+
+    .card-main { min-width: 0; }
+    .card-title-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .card-title {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 750;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .purpose-chip {
+      max-width: 42%;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border: 1px solid rgba(61,52,40,.12);
+      flex: 0 1 auto;
+    }
+
+    .match-snippet {
+      margin-top: 4px;
+      color: var(--color-text-sub);
+      font-size: 12px;
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    mark {
+      background: #f8df9f;
+      color: inherit;
+      padding: 0 .08em;
+      border-radius: 3px;
+    }
+
+    .chevron { transition: transform .18s ease; }
+    .prompt-card.expanded .chevron { transform: rotate(180deg); }
+
+    .card-details {
+      border-top: 1px solid var(--color-border);
+      padding: 0 14px 14px;
+    }
+
+    .detail-row {
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(216,204,184,.72);
+    }
+    .detail-row:last-of-type { border-bottom: 0; }
+
+    .detail-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .detail-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--color-brown-dark);
+      letter-spacing: .03em;
+    }
+
+    .copy-mini {
+      width: 44px; height: 44px; border: 0; border-radius: 10px;
+      background: transparent; cursor: pointer; color: var(--color-green-dark);
+      display: grid; place-items: center;
+    }
+    .copy-mini:hover { background: var(--color-green-light); }
+
+    .detail-value {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .detail-value.empty { color: #9a9187; }
+
+    .body-preview-wrap { position: relative; }
+    .body-preview {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      padding-right: 2px;
+    }
+
+    .view-full {
+      display: block;
+      margin: 8px 0 0 auto;
+      min-height: 40px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--color-surface-sub);
+      color: var(--color-green-dark);
+      font-weight: 700;
+      cursor: pointer;
+      padding: 8px 12px;
+    }
+
+    .card-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .action-button {
+      min-height: 44px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 10px;
+      cursor: pointer;
+      font-weight: 750;
+      font-size: 13px;
+    }
+
+    .action-copy { background: var(--color-green); color: #fffdf7; }
+    .action-copy:hover { background: var(--color-green-dark); }
+    .action-edit { background: var(--color-brown-light); border-color: rgba(96,68,47,.12); color: var(--color-brown-dark); }
+    .action-delete { background: var(--color-danger-light); color: #7c3f32; border-color: rgba(184,91,72,.14); }
+
+    .fab {
+      position: fixed;
+      right: max(18px, calc((100vw - 720px) / 2 + 18px));
+      bottom: calc(18px + var(--safe-bottom));
+      z-index: 35;
+      width: 52px;
+      height: 52px;
+      border: 0;
+      border-radius: 50%;
+      background: var(--color-orange);
+      color: #fffdf7;
+      box-shadow: 0 8px 22px rgba(200, 116, 18, .28);
+      font-size: 30px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .fab:hover { background: var(--color-orange-dark); transform: translateY(-1px); }
+
+    .empty-state, .no-results {
+      min-height: 52vh;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 36px 18px;
+      color: var(--color-text-sub);
+    }
+
+    .empty-card {
+      max-width: 420px;
+      width: 100%;
+      padding: 28px 22px;
+      border-radius: 18px;
+      background: rgba(255,253,247,.78);
+      border: 1px solid var(--color-border);
+      box-shadow: 0 8px 30px rgba(76,61,42,.07);
+    }
+    .empty-card h2 { color: var(--color-text); font-size: 18px; margin: 14px 0 8px; }
+    .empty-card p { margin: 0 0 18px; line-height: 1.8; font-size: 14px; }
+
+    .primary-button, .secondary-button, .danger-button {
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      padding: 10px 16px;
+      cursor: pointer;
+      font-weight: 800;
+    }
+    .primary-button { background: var(--color-green); color: #fffdf7; }
+    .secondary-button { background: var(--color-surface-sub); border-color: var(--color-border); color: var(--color-brown-dark); }
+    .danger-button { background: var(--color-danger); color: #fffdf7; }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(96,68,47,.24);
+      display: grid;
+      place-items: end center;
+    }
+
+    .bottom-sheet {
+      width: min(100%, 720px);
+      height: 85vh;
+      background: var(--color-surface);
+      border-radius: 20px 20px 0 0;
+      box-shadow: 0 -12px 40px rgba(76,61,42,.18);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      overflow: hidden;
+    }
+
+    .sheet-head, .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--color-border);
+    }
+    .sheet-head h2, .modal-head h2 { margin: 0; font-size: 17px; }
+
+    .sheet-body {
+      overflow-y: auto;
+      padding: 16px;
+    }
+
+    .sheet-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr;
+      gap: 10px;
+      padding: 12px 16px calc(12px + var(--safe-bottom));
+      border-top: 1px solid var(--color-border);
+      background: var(--color-surface);
+    }
+
+    .field { margin-bottom: 15px; }
+    .field label { display: block; margin-bottom: 6px; color: var(--color-brown-dark); font-size: 13px; font-weight: 800; }
+    .field input, .field textarea {
+      width: 100%;
+      border: 1px solid var(--color-border);
+      border-radius: 12px;
+      background: #fffef9;
+      color: var(--color-text);
+      padding: 11px 12px;
+      min-height: 44px;
+    }
+    .field textarea { resize: vertical; min-height: 92px; line-height: 1.55; }
+    .field input:focus, .field textarea:focus { outline: none; border-color: var(--color-green); box-shadow: 0 0 0 3px rgba(102,131,72,.14); }
+    .field.invalid input { border-color: var(--color-danger); box-shadow: 0 0 0 3px rgba(184,91,72,.12); }
+    .field-error { color: var(--color-danger); font-size: 12px; margin: 5px 0 0; }
+
+    .color-options { display: flex; flex-wrap: wrap; gap: 10px; }
+    .color-option {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 3px solid transparent; padding: 4px; background: transparent;
+      cursor: pointer;
+    }
+    .color-option span { display: block; width: 100%; height: 100%; border-radius: 50%; border: 1px solid rgba(61,52,40,.16); }
+    .color-option.selected { border-color: var(--color-green-dark); }
+
+    .edit-form { padding: 14px; background: var(--color-surface-sub); border-top: 1px solid var(--color-border); }
+    .edit-actions { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(96,68,47,.28);
+      display: grid;
+      place-items: center;
+      padding: 18px;
+    }
+
+    .modal {
+      width: min(100%, 620px);
+      max-height: calc(100vh - 36px);
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: 18px;
+      box-shadow: 0 18px 50px rgba(76,61,42,.22);
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .modal-content { overflow: auto; padding: 16px; }
+    .full-body-box {
+      min-height: 48vh;
+      border: 1px solid var(--color-border);
+      border-radius: 13px;
+      background: #fffef9;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .full-body-text {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.75;
+      white-space: pre;
+      overflow-x: auto;
+      overflow-y: visible;
+      flex: 1;
+      padding: 30px 0 20px;
+    }
+    .full-body-title {
+      align-self: flex-end;
+      margin-top: auto;
+      padding-top: 18px;
+      font-size: 13px;
+      color: var(--color-text-sub);
+      text-align: right;
+    }
+    .full-copy { position: absolute; top: 6px; right: 6px; }
+
+    .dialog {
+      width: min(100%, 420px);
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: 16px;
+      box-shadow: 0 18px 50px rgba(76,61,42,.22);
+      padding: 18px;
+    }
+    .dialog h2 { margin: 0 0 8px; font-size: 18px; }
+    .dialog p { margin: 0; line-height: 1.7; color: var(--color-text-sub); }
+    .dialog-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+
+    .sort-menu {
+      position: fixed;
+      z-index: 70;
+      width: 190px;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(76,61,42,.18);
+      padding: 6px;
+    }
+    .sort-item {
+      width: 100%;
+      min-height: 44px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .sort-item:hover { background: var(--color-surface-sub); }
+    .sort-check { color: var(--color-green-dark); font-weight: 900; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(82px + var(--safe-bottom));
+      z-index: 100;
+      transform: translateX(-50%) translateY(18px);
+      background: var(--color-brown-dark);
+      color: #fffdf7;
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .18s ease, transform .18s ease;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (min-width: 900px) {
+      body::before, body::after {
+        content: "";
+        position: fixed;
+        top: 130px;
+        width: 120px;
+        height: 260px;
+        opacity: .15;
+        pointer-events: none;
+        background:
+          radial-gradient(ellipse at 30% 20%, var(--color-green) 0 7px, transparent 8px),
+          radial-gradient(ellipse at 70% 38%, var(--color-green) 0 8px, transparent 9px),
+          linear-gradient(72deg, transparent 48%, var(--color-brown) 49% 51%, transparent 52%);
       }
-      .sheet.open{transform:translate(-50%,0)}
+      body::before { left: 30px; transform: rotate(-9deg); }
+      body::after { right: 30px; transform: scaleX(-1) rotate(-9deg); }
+    }
+
+    @media (max-width: 420px) {
+      .brand-title { font-size: 20px; }
+      .app-container { padding-left: 12px; padding-right: 12px; }
+      .card-actions { gap: 6px; }
+      .action-button { padding-inline: 6px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
     }
   </style>
 </head>
 <body>
-  <header class="app-header">
-    <div class="brand">
-      <div class="brand-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path d="M3.5 7.5 12 3l8.5 4.5V20a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V7.5Z"/>
-          <path d="M8 21v-9h8v9M3.5 7.5H20.5M9 8.5h6"/>
-        </svg>
-      </div>
-      <h1 class="brand-title">プロンプト倉庫</h1>
-    </div>
-    <div id="countBadge" class="count-badge">0</div>
-  </header>
-
-  <section id="searchShell" class="search-shell">
-    <div class="search-row">
-      <div class="search-box">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>
-        </svg>
-        <input id="searchInput" class="search-input" type="search" placeholder="タイトル・用途・説明・本文を検索" autocomplete="off" />
-        <button id="clearSearch" class="clear-search" type="button" aria-label="検索を消去" hidden>×</button>
-      </div>
-      <select id="sortSelect" class="sort-select" aria-label="並び替え">
-        <option value="newest">新しい順</option>
-        <option value="updated">更新順</option>
-        <option value="title">タイトル順</option>
-        <option value="purpose">用途順</option>
-      </select>
-    </div>
-    <div id="searchMeta" class="search-meta">登録されたプロンプトを表示しています</div>
-  </section>
-
-  <main>
-    <div id="emptyState" class="empty" hidden>
-      <strong>プロンプトがありません</strong>
-      右下の追加ボタンから登録してください。
-    </div>
-    <div id="promptList" class="prompt-list"></div>
-  </main>
-
-  <button id="addButton" class="fab" type="button" aria-label="プロンプトを追加">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
-      <path d="M12 5v14M5 12h14"/>
-    </svg>
-  </button>
-
-  <div id="formBackdrop" class="backdrop"></div>
-  <section id="addSheet" class="sheet" aria-modal="true" role="dialog" aria-labelledby="addSheetTitle">
-    <div class="sheet-head">
-      <div class="sheet-handle"></div>
-      <h2 id="addSheetTitle" class="sheet-title">プロンプトを追加</h2>
-    </div>
-    <div class="sheet-scroll">
-      <form id="addForm" class="sheet-form">
-        <div class="field-group">
-          <label for="addTitle">タイトル <span class="required">*</span></label>
-          <input id="addTitle" class="text-input" name="title" maxlength="160" required />
-        </div>
-        <div class="field-group">
-          <label for="addPurpose">用途</label>
-          <input id="addPurpose" class="text-input" name="purpose" maxlength="160" />
-        </div>
-        <div class="field-group">
-          <label for="addDescription">説明</label>
-          <textarea id="addDescription" class="text-area auto-grow" name="description" rows="3"></textarea>
-        </div>
-        <div class="field-group">
-          <label for="addBody">本文</label>
-          <textarea id="addBody" class="text-area auto-grow" name="body" rows="6"></textarea>
-        </div>
-        <div class="field-group">
-          <label for="addColor">用途ラベル色</label>
-          <div class="color-row">
-            <input id="addColor" class="color-input" name="color" type="color" value="#ff8a1f" />
-            <div id="addColorCode" class="color-code">#ff8a1f</div>
+  <div class="app-shell">
+    <header class="app-header" id="appHeader">
+      <div class="header-inner">
+        <div class="header-row">
+          <div class="brand">
+            <div class="brand-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" width="30" height="30">
+                <path d="M8 20 24 8l16 12v20H8z" fill="#8a6240"/>
+                <path d="M13 22h22v18H13z" fill="#c89a6f"/>
+                <path d="M20 26h8v14h-8z" fill="#60442f"/>
+                <path d="M34 10c6 0 8 5 7 9-5 0-9-3-9-7 0-1 1-2 2-2Z" fill="#668348"/>
+                <path d="M35 12c-2 3-3 6-2 9" fill="none" stroke="#486333" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <h1 class="brand-title">ぷろんぷと倉庫</h1>
           </div>
+          <button class="icon-button" id="searchToggle" aria-label="検索欄を表示">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+            </svg>
+          </button>
+          <button class="icon-button" id="sortButton" aria-label="並び替えメニューを開く" aria-haspopup="menu" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 7h11M4 12h8M4 17h5"/><path d="m17 14 3 3 3-3M20 17V5"/>
+            </svg>
+          </button>
+          <button class="icon-button" id="menuButton" aria-label="メニューを開く" aria-haspopup="menu" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/>
+              <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>
+              <circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>
+          <input type="file" id="importFileInput" accept="application/json,.json" hidden />
         </div>
-      </form>
-    </div>
-    <div class="sheet-actions">
-      <button id="cancelAdd" class="secondary-btn" type="button">キャンセル</button>
-      <button id="saveAdd" class="primary-btn" type="button">保存</button>
-    </div>
-  </section>
-
-  <div id="viewerBackdrop" class="backdrop"></div>
-  <section id="viewer" class="viewer" aria-modal="true" role="dialog">
-    <div class="viewer-top">
-      <button id="viewerClose" class="viewer-close" type="button" aria-label="閉じる">×</button>
-    </div>
-    <div class="viewer-content">
-      <div id="viewerSwipeArea" class="viewer-body-box">
-        <button id="viewerCopy" class="viewer-copy" type="button" aria-label="本文をコピー">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/>
-          </svg>
-        </button>
-        <pre id="viewerText" class="viewer-text"></pre>
-        <div id="viewerTitle" class="viewer-title"></div>
+        <div class="search-wrap" id="searchWrap">
+          <span class="search-leading" aria-hidden="true">⌕</span>
+          <input class="search-input" id="searchInput" type="search" placeholder="タイトル・用途・説明・本文を検索" autocomplete="off" />
+          <button class="search-clear" id="searchClear" aria-label="検索条件をクリア" hidden>×</button>
+        </div>
       </div>
-    </div>
-  </section>
+    </header>
 
-  <div id="confirmBackdrop" class="backdrop"></div>
-  <section id="confirmBox" class="confirm-box" role="dialog" aria-modal="true">
-    <h3 id="confirmTitle" class="confirm-title"></h3>
-    <p id="confirmText" class="confirm-text"></p>
-    <div class="confirm-actions">
-      <button id="confirmCancel" class="secondary-btn" type="button">キャンセル</button>
-      <button id="confirmOk" class="danger-btn" type="button">実行</button>
-    </div>
-  </section>
+    <main class="app-container">
+      <div class="summary-bar">
+        <span id="itemCount">0件</span>
+        <span id="sortLabel">新しい順</span>
+      </div>
+      <section id="contentArea" aria-live="polite"></section>
+    </main>
 
-  <div id="toast" class="toast"></div>
+    <button class="fab" id="addButton" aria-label="新しいプロンプトを追加">＋</button>
+  </div>
 
-  <template id="copyIconTemplate">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-      <rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/>
-    </svg>
-  </template>
+  <div id="sheetOverlay" class="overlay" hidden>
+    <section class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet-head">
+        <h2 id="sheetTitle">新しいプロンプトを追加</h2>
+        <button class="icon-button" id="sheetClose" aria-label="追加フォームを閉じる">×</button>
+      </div>
+      <div class="sheet-body">
+        <form id="addForm" novalidate>
+          <div class="field" id="titleField">
+            <label for="newTitle">タイトル *</label>
+            <input id="newTitle" name="title" type="text" maxlength="160" />
+            <p class="field-error" id="titleError" hidden>タイトルを入力してください。</p>
+          </div>
+          <div class="field">
+            <label for="newPurpose">用途</label>
+            <input id="newPurpose" name="purpose" type="text" maxlength="120" />
+          </div>
+          <div class="field">
+            <label for="newDescription">説明</label>
+            <textarea id="newDescription" name="description" rows="3"></textarea>
+          </div>
+          <div class="field">
+            <label for="newBody">本文</label>
+            <textarea id="newBody" name="body" rows="5"></textarea>
+          </div>
+          <div class="field">
+            <label>用途ラベル色</label>
+            <div class="color-options" id="newColorOptions"></div>
+          </div>
+        </form>
+      </div>
+      <div class="sheet-actions">
+        <button class="secondary-button" id="cancelAdd" type="button">キャンセル</button>
+        <button class="primary-button" id="saveAdd" type="button">保存</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="modalRoot"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
     (() => {
-      'use strict';
+      "use strict";
 
-      const STORAGE_KEY = 'promptWarehouse.prompts.v1';
+      const STORAGE_KEY = "puronputo-souko-items";
+      const SORT_KEY = "puronputo-souko-sort";
+
+      const labelColors = [
+        { name: "グレー", value: "#a69d92", text: "#332d27" },
+        { name: "オレンジ", value: "#e9a14a", text: "#4a2d12" },
+        { name: "赤", value: "#d98272", text: "#4b2019" },
+        { name: "黄色", value: "#e4c85f", text: "#443811" },
+        { name: "グリーン", value: "#8fae6f", text: "#20351a" },
+        { name: "青緑", value: "#74aaa0", text: "#153b36" },
+        { name: "青", value: "#82a9c5", text: "#173345" },
+        { name: "紫", value: "#a697bd", text: "#30233f" }
+      ];
+
+      const sortOptions = [
+        { value: "created-desc", label: "新しい順" },
+        { value: "updated-desc", label: "更新順" },
+        { value: "title-asc", label: "タイトル順" },
+        { value: "purpose-asc", label: "用途順" }
+      ];
+
       const state = {
-        prompts: [],
+        items: loadItems(),
+        sort: loadSort(),
+        query: "",
         expanded: new Set(),
         editingId: null,
-        viewerPrompt: null,
-        formDirty: false,
-        pendingConfirm: null,
+        newLabelColor: labelColors[0].value,
         lastScrollY: window.scrollY,
-        searchVisible: true
+        focusReturn: null,
+        toastTimer: null
       };
 
-      const $ = (s, root = document) => root.querySelector(s);
       const els = {
-        list: $('#promptList'),
-        empty: $('#emptyState'),
-        count: $('#countBadge'),
-        searchShell: $('#searchShell'),
-        search: $('#searchInput'),
-        clear: $('#clearSearch'),
-        sort: $('#sortSelect'),
-        meta: $('#searchMeta'),
-        addButton: $('#addButton'),
-        formBackdrop: $('#formBackdrop'),
-        addSheet: $('#addSheet'),
-        addForm: $('#addForm'),
-        addTitle: $('#addTitle'),
-        addPurpose: $('#addPurpose'),
-        addDescription: $('#addDescription'),
-        addBody: $('#addBody'),
-        addColor: $('#addColor'),
-        addColorCode: $('#addColorCode'),
-        cancelAdd: $('#cancelAdd'),
-        saveAdd: $('#saveAdd'),
-        viewerBackdrop: $('#viewerBackdrop'),
-        viewer: $('#viewer'),
-        viewerClose: $('#viewerClose'),
-        viewerCopy: $('#viewerCopy'),
-        viewerText: $('#viewerText'),
-        viewerTitle: $('#viewerTitle'),
-        viewerSwipeArea: $('#viewerSwipeArea'),
-        confirmBackdrop: $('#confirmBackdrop'),
-        confirmBox: $('#confirmBox'),
-        confirmTitle: $('#confirmTitle'),
-        confirmText: $('#confirmText'),
-        confirmCancel: $('#confirmCancel'),
-        confirmOk: $('#confirmOk'),
-        toast: $('#toast'),
-        copyIconTemplate: $('#copyIconTemplate')
+        appHeader: document.getElementById("appHeader"),
+        searchToggle: document.getElementById("searchToggle"),
+        sortButton: document.getElementById("sortButton"),
+        searchInput: document.getElementById("searchInput"),
+        searchClear: document.getElementById("searchClear"),
+        contentArea: document.getElementById("contentArea"),
+        itemCount: document.getElementById("itemCount"),
+        sortLabel: document.getElementById("sortLabel"),
+        addButton: document.getElementById("addButton"),
+        sheetOverlay: document.getElementById("sheetOverlay"),
+        sheetClose: document.getElementById("sheetClose"),
+        cancelAdd: document.getElementById("cancelAdd"),
+        saveAdd: document.getElementById("saveAdd"),
+        addForm: document.getElementById("addForm"),
+        titleField: document.getElementById("titleField"),
+        titleError: document.getElementById("titleError"),
+        newTitle: document.getElementById("newTitle"),
+        newPurpose: document.getElementById("newPurpose"),
+        newDescription: document.getElementById("newDescription"),
+        newBody: document.getElementById("newBody"),
+        newColorOptions: document.getElementById("newColorOptions"),
+        modalRoot: document.getElementById("modalRoot"),
+        toast: document.getElementById("toast"),
+        menuButton: document.getElementById("menuButton"),
+        importFileInput: document.getElementById("importFileInput")
       };
 
-      const nowIso = () => new Date().toISOString();
-      const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
-      const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ({
-        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'
-      }[ch]));
-
-      function load() {
+      function loadItems() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
-          const parsed = raw ? JSON.parse(raw) : [];
-          state.prompts = Array.isArray(parsed) ? parsed.map(item => ({
-            id: item.id || uid(),
-            title: String(item.title || ''),
-            purpose: String(item.purpose || ''),
-            description: String(item.description || ''),
-            body: String(item.body || ''),
-            color: /^#[0-9a-f]{6}$/i.test(item.color || '') ? item.color : '#ff8a1f',
-            createdAt: item.createdAt || nowIso(),
-            updatedAt: item.updatedAt || item.createdAt || nowIso()
-          })).filter(item => item.title.trim()) : [];
-        } catch {
-          state.prompts = [];
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          return parsed.map(normalizeItem).filter(Boolean);
+        } catch (error) {
+          console.warn("保存データを読み込めませんでした。", error);
+          return [];
         }
       }
 
-      function save() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.prompts));
+      function normalizeItem(item) {
+        if (!item || typeof item !== "object") return null;
+        const now = Date.now();
+        return {
+          id: String(item.id || cryptoRandomId()),
+          title: String(item.title || "").trim(),
+          purpose: String(item.purpose || ""),
+          description: String(item.description || ""),
+          body: String(item.body || ""),
+          labelColor: String(item.labelColor || labelColors[0].value),
+          createdAt: Number(item.createdAt) || now,
+          updatedAt: Number(item.updatedAt) || Number(item.createdAt) || now
+        };
       }
 
-      function normalize(text) {
-        return String(text || '').toLocaleLowerCase('ja-JP').normalize('NFKC');
+      function loadSort() {
+        const saved = localStorage.getItem(SORT_KEY);
+        return sortOptions.some(option => option.value === saved) ? saved : "created-desc";
       }
 
-      function getVisiblePrompts() {
-        const q = normalize(els.search.value.trim());
-        let list = state.prompts.filter(p => {
-          if (!q) return true;
-          return [p.title,p.purpose,p.description,p.body].some(v => normalize(v).includes(q));
+      function saveItems() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items));
+        } catch (error) {
+          console.error("保存に失敗しました。", error);
+          showToast("保存に失敗しました");
+        }
+      }
+
+      function saveSort() {
+        try { localStorage.setItem(SORT_KEY, state.sort); }
+        catch (error) { console.warn("並び順を保存できませんでした。", error); }
+      }
+
+      function cryptoRandomId() {
+        if (window.crypto?.randomUUID) return crypto.randomUUID();
+        return `p-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function highlight(value, query) {
+        const text = String(value || "");
+        if (!query) return escapeHtml(text);
+        const index = text.toLocaleLowerCase("ja").indexOf(query.toLocaleLowerCase("ja"));
+        if (index < 0) return escapeHtml(text);
+        const before = text.slice(0, index);
+        const match = text.slice(index, index + query.length);
+        const after = text.slice(index + query.length);
+        return `${escapeHtml(before)}<mark>${escapeHtml(match)}</mark>${escapeHtml(after)}`;
+      }
+
+      function getSnippet(item, query) {
+        if (!query) return "";
+        const fields = [item.title, item.purpose, item.description, item.body];
+        const lowerQuery = query.toLocaleLowerCase("ja");
+        for (const field of fields) {
+          const text = String(field || "");
+          const index = text.toLocaleLowerCase("ja").indexOf(lowerQuery);
+          if (index >= 0) {
+            const start = Math.max(0, index - 28);
+            const end = Math.min(text.length, index + query.length + 45);
+            const prefix = start > 0 ? "…" : "";
+            const suffix = end < text.length ? "…" : "";
+            return prefix + text.slice(start, end).replace(/\s+/g, " ") + suffix;
+          }
+        }
+        return "";
+      }
+
+      function getVisibleItems() {
+        const query = state.query.trim().toLocaleLowerCase("ja");
+        let items = state.items.filter(item => {
+          if (!query) return true;
+          return [item.title, item.purpose, item.description, item.body]
+            .some(value => String(value || "").toLocaleLowerCase("ja").includes(query));
         });
 
-        const collator = new Intl.Collator('ja', { sensitivity:'base', numeric:true });
-        list.sort((a,b) => {
-          switch (els.sort.value) {
-            case 'updated':
-              return new Date(b.updatedAt) - new Date(a.updatedAt);
-            case 'title':
-              return collator.compare(a.title, b.title);
-            case 'purpose':
-              return collator.compare(a.purpose || '\uffff', b.purpose || '\uffff') || collator.compare(a.title,b.title);
-            case 'newest':
-            default:
-              return new Date(b.createdAt) - new Date(a.createdAt);
+        items = [...items].sort((a, b) => {
+          switch (state.sort) {
+            case "updated-desc": return b.updatedAt - a.updatedAt;
+            case "title-asc": return a.title.localeCompare(b.title, "ja");
+            case "purpose-asc":
+              return (a.purpose || "　").localeCompare(b.purpose || "　", "ja") ||
+                a.title.localeCompare(b.title, "ja");
+            case "created-desc":
+            default: return b.createdAt - a.createdAt;
           }
         });
-        return list;
-      }
 
-      function formatDate(iso) {
-        const d = new Date(iso);
-        if (Number.isNaN(d.getTime())) return '';
-        return new Intl.DateTimeFormat('ja-JP', {
-          month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'
-        }).format(d);
-      }
-
-      function iconCopy() {
-        return els.copyIconTemplate.innerHTML;
+        return items;
       }
 
       function render() {
-        const visible = getVisiblePrompts();
-        els.count.textContent = state.prompts.length;
-        els.clear.hidden = !els.search.value;
-        els.empty.hidden = visible.length > 0;
-        if (!visible.length) {
-          els.empty.innerHTML = els.search.value.trim()
-            ? '<strong>一致するプロンプトがありません</strong>検索条件を変更してください。'
-            : '<strong>プロンプトがありません</strong>右下の追加ボタンから登録してください。';
+        const items = getVisibleItems();
+        els.itemCount.textContent = state.query
+          ? `${items.length}件 / 全${state.items.length}件`
+          : `${state.items.length}件`;
+        els.sortLabel.textContent = sortOptions.find(option => option.value === state.sort)?.label || "新しい順";
+
+        if (state.items.length === 0) {
+          els.contentArea.innerHTML = renderEmptyState();
+          bindContentEvents();
+          return;
         }
 
-        els.meta.textContent = els.search.value.trim()
-          ? `${visible.length}件一致 / 全${state.prompts.length}件`
-          : `全${state.prompts.length}件を表示`;
+        if (items.length === 0) {
+          els.contentArea.innerHTML = renderNoResults();
+          bindContentEvents();
+          return;
+        }
 
-        els.list.innerHTML = visible.map(p => renderCard(p)).join('');
-        bindAutoGrow();
+        els.contentArea.innerHTML = `<div class="prompt-list">${items.map(renderCard).join("")}</div>`;
+        bindContentEvents();
       }
 
-      function displayValue(value) {
-        return value ? escapeHtml(value) : '<span class="empty-value">未入力</span>';
-      }
-
-      function renderCard(p) {
-        const expanded = state.expanded.has(p.id);
-        const editing = state.editingId === p.id;
+      function renderEmptyState() {
         return `
-          <article class="prompt-card ${expanded ? 'expanded' : ''} ${editing ? 'editing' : ''}" data-id="${p.id}">
-            <div class="card-summary">
-              <div class="summary-main">
-                <div class="summary-title">${escapeHtml(p.title)}</div>
-                <div class="summary-bottom">
-                  <div class="purpose-label">
-                    <span class="purpose-dot" style="background:${escapeHtml(p.color)}"></span>
-                    <span class="purpose-text">${escapeHtml(p.purpose || '未入力')}</span>
-                  </div>
-                  <span class="updated-text">${formatDate(p.updatedAt)}</span>
-                </div>
+          <div class="empty-state">
+            <div class="empty-card">
+              <svg viewBox="0 0 120 100" width="120" height="100" aria-hidden="true">
+                <path d="M18 42 60 14l42 28v46H18z" fill="#8a6240"/>
+                <path d="M28 45h64v43H28z" fill="#d2ad83"/>
+                <path d="M50 56h20v32H50z" fill="#60442f"/>
+                <path d="M88 13c15 0 20 12 17 23-12 0-23-7-23-17 0-3 3-6 6-6Z" fill="#668348"/>
+                <path d="M91 18c-6 8-8 15-7 25" fill="none" stroke="#486333" stroke-width="4" stroke-linecap="round"/>
+                <path d="M8 88c16-9 30-8 44 0M68 88c13-8 27-7 44 0" fill="none" stroke="#8fae6f" stroke-width="5" stroke-linecap="round"/>
+              </svg>
+              <h2>まだプロンプトがありません</h2>
+              <p>よく使うプロンプトを登録すると、<br>すぐに検索してコピーできます。</p>
+              <button class="primary-button" data-action="open-add">最初のプロンプトを追加</button>
+            </div>
+          </div>`;
+      }
+
+      function renderNoResults() {
+        return `
+          <div class="no-results">
+            <div class="empty-card">
+              <h2>「${escapeHtml(state.query)}」に一致するプロンプトはありません。</h2>
+              <p>検索語を短くするか、別の言葉でお試しください。</p>
+              <button class="secondary-button" data-action="clear-search">検索条件をクリア</button>
+            </div>
+          </div>`;
+      }
+
+      function renderCard(item) {
+        const expanded = state.expanded.has(item.id);
+        const editing = state.editingId === item.id;
+        const snippet = getSnippet(item, state.query);
+        const chip = item.purpose
+          ? `<span class="purpose-chip" style="background:${escapeHtml(item.labelColor)};color:${getTextColor(item.labelColor)}">${highlight(item.purpose, state.query)}</span>`
+          : "";
+
+        return `
+          <article class="prompt-card ${expanded ? "expanded" : ""}" data-id="${escapeHtml(item.id)}">
+            <div class="card-head">
+              <div class="card-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 7h6l2 2h10v10H3z"/><path d="M7 5h6l2 2"/>
+                </svg>
               </div>
-              <button class="toggle-card" type="button" aria-label="${expanded ? '閉じる' : '開く'}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="m7 9 5 5 5-5"/>
+              <div class="card-main">
+                <div class="card-title-line">
+                  <h2 class="card-title">${highlight(item.title, state.query)}</h2>
+                  ${chip}
+                </div>
+                ${snippet && state.query ? `<div class="match-snippet">${highlight(snippet, state.query)}</div>` : ""}
+              </div>
+              <button class="expand-button" data-action="toggle" aria-label="${expanded ? "カードを閉じる" : "カードを開く"}" aria-expanded="${expanded}">
+                <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m6 9 6 6 6-6"/>
                 </svg>
               </button>
             </div>
-
-            <div class="card-details">
-              ${renderDetailField('タイトル', p.title, 'title', false)}
-              ${renderDetailField('用途', p.purpose, 'purpose', false)}
-              ${renderDetailField('説明', p.description, 'description', false)}
-              ${renderDetailField('本文', p.body, 'body', true)}
-              <div class="card-actions">
-                <button class="action-btn action-copy" data-action="copy-all" type="button">コピー</button>
-                <button class="action-btn action-edit" data-action="edit" type="button">編集</button>
-                <button class="action-btn action-delete" data-action="delete" type="button">削除</button>
-              </div>
-            </div>
-
-            <div class="inline-edit">
-              <div class="inline-grid">
-                <div class="field-group">
-                  <label>タイトル <span class="required">*</span></label>
-                  <input class="text-input edit-title" value="${escapeHtml(p.title)}" maxlength="160">
-                </div>
-                <div class="field-group">
-                  <label>用途</label>
-                  <input class="text-input edit-purpose" value="${escapeHtml(p.purpose)}" maxlength="160">
-                </div>
-                <div class="field-group">
-                  <label>説明</label>
-                  <textarea class="text-area auto-grow edit-description" rows="3">${escapeHtml(p.description)}</textarea>
-                </div>
-                <div class="field-group">
-                  <label>本文</label>
-                  <textarea class="text-area auto-grow edit-body" rows="6">${escapeHtml(p.body)}</textarea>
-                </div>
-                <div class="field-group">
-                  <label>用途ラベル色</label>
-                  <div class="color-row">
-                    <input class="color-input edit-color" type="color" value="${escapeHtml(p.color)}">
-                    <div class="color-code edit-color-code">${escapeHtml(p.color)}</div>
-                  </div>
-                </div>
-              </div>
-              <div class="inline-actions">
-                <button class="secondary-btn" data-action="cancel-edit" type="button">キャンセル</button>
-                <button class="primary-btn" data-action="save-edit" type="button">保存</button>
-              </div>
-            </div>
-          </article>
-        `;
+            ${expanded ? (editing ? renderEditForm(item) : renderDetails(item)) : ""}
+          </article>`;
       }
 
-      function renderDetailField(label, value, field, bodyField) {
-        const cls = value ? '' : 'empty-value';
-        const bodyCls = bodyField ? 'body-preview' : '';
-        const action = bodyField ? 'open-viewer' : '';
+      function renderDetails(item) {
         return `
-          <section class="detail-field">
-            <span class="detail-label">${label}</span>
-            <p class="detail-value ${cls} ${bodyCls}" ${action ? `data-action="${action}"` : ''}>
-              ${value ? escapeHtml(value) : '未入力'}
-            </p>
-            <button class="copy-field" data-action="copy-field" data-field="${field}" type="button" aria-label="${label}をコピー">
-              ${iconCopy()}
-            </button>
-          </section>
-        `;
+          <div class="card-details">
+            ${renderDetailRow("タイトル", item.title, "title", item)}
+            ${renderDetailRow("用途", item.purpose, "purpose", item)}
+            ${renderDetailRow("説明", item.description, "description", item)}
+            ${renderBodyRow(item)}
+            <div class="card-actions">
+              <button class="action-button action-copy" data-action="copy-body">
+                ${copyIcon()}<span>コピー</span>
+              </button>
+              <button class="action-button action-edit" data-action="edit">
+                ${editIcon()}<span>編集</span>
+              </button>
+              <button class="action-button action-delete" data-action="delete">
+                ${deleteIcon()}<span>削除</span>
+              </button>
+            </div>
+          </div>`;
       }
 
-      function bindAutoGrow(root = document) {
-        root.querySelectorAll('.auto-grow').forEach(area => {
-          autoGrow(area);
-          if (!area.dataset.bound) {
-            area.addEventListener('input', () => autoGrow(area));
-            area.dataset.bound = '1';
+      function renderDetailRow(label, value, field, item) {
+        const hasValue = String(value || "").length > 0;
+        return `
+          <div class="detail-row">
+            <div class="detail-label-row">
+              <span class="detail-label">${label}</span>
+              ${hasValue ? `<button class="copy-mini" data-action="copy-field" data-field="${field}" aria-label="${label}をコピー">${copyIcon()}</button>` : ""}
+            </div>
+            <p class="detail-value ${hasValue ? "" : "empty"}">${hasValue ? highlight(value, state.query) : "未入力"}</p>
+          </div>`;
+      }
+
+      function renderBodyRow(item) {
+        const hasValue = item.body.length > 0;
+        const isLong = item.body.split("\n").length > 3 || item.body.length > 150;
+        return `
+          <div class="detail-row">
+            <div class="detail-label-row">
+              <span class="detail-label">本文</span>
+              ${hasValue ? `<button class="copy-mini" data-action="copy-field" data-field="body" aria-label="本文をコピー">${copyIcon()}</button>` : ""}
+            </div>
+            <div class="body-preview-wrap">
+              <p class="detail-value body-preview ${hasValue ? "" : "empty"}">${hasValue ? highlight(item.body, state.query) : "未入力"}</p>
+              ${hasValue && isLong ? `<button class="view-full" data-action="view-full">全文を見る</button>` : ""}
+            </div>
+          </div>`;
+      }
+
+      function renderEditForm(item) {
+        return `
+          <form class="edit-form" data-edit-form>
+            <div class="field">
+              <label>タイトル *</label>
+              <input name="title" value="${escapeHtml(item.title)}" />
+              <p class="field-error" data-edit-error hidden>タイトルを入力してください。</p>
+            </div>
+            <div class="field">
+              <label>用途</label>
+              <input name="purpose" value="${escapeHtml(item.purpose)}" />
+            </div>
+            <div class="field">
+              <label>説明</label>
+              <textarea name="description" rows="3">${escapeHtml(item.description)}</textarea>
+            </div>
+            <div class="field">
+              <label>本文</label>
+              <textarea name="body" rows="5">${escapeHtml(item.body)}</textarea>
+            </div>
+            <div class="field">
+              <label>用途ラベル色</label>
+              <div class="color-options" data-edit-colors>
+                ${labelColors.map(color => `
+                  <button type="button" class="color-option ${color.value === item.labelColor ? "selected" : ""}"
+                    data-action="select-edit-color" data-color="${color.value}" aria-label="${color.name}">
+                    <span style="background:${color.value}"></span>
+                  </button>`).join("")}
+              </div>
+              <input type="hidden" name="labelColor" value="${escapeHtml(item.labelColor)}" />
+            </div>
+            <div class="edit-actions">
+              <button type="button" class="secondary-button" data-action="cancel-edit">キャンセル</button>
+              <button type="button" class="primary-button" data-action="save-edit">保存</button>
+            </div>
+          </form>`;
+      }
+
+      function getTextColor(hex) {
+        const color = labelColors.find(color => color.value.toLowerCase() === String(hex).toLowerCase());
+        return color?.text || "#332d27";
+      }
+
+      function copyIcon() {
+        return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></svg>`;
+      }
+
+      function editIcon() {
+        return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 16-1 5 5-1L19 9l-4-4Z"/><path d="m14 6 4 4"/></svg>`;
+      }
+
+      function deleteIcon() {
+        return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13"/><path d="M10 11v5M14 11v5"/></svg>`;
+      }
+
+      function bindContentEvents() {
+        els.contentArea.querySelectorAll("[data-action]").forEach(button => {
+          button.addEventListener("click", handleContentAction);
+        });
+        els.contentArea.querySelectorAll("textarea").forEach(autoGrow);
+      }
+
+      function handleContentAction(event) {
+        const action = event.currentTarget.dataset.action;
+        const card = event.currentTarget.closest(".prompt-card");
+        const id = card?.dataset.id;
+        const item = state.items.find(entry => entry.id === id);
+
+        switch (action) {
+          case "open-add": openAddSheet(); break;
+          case "clear-search": clearSearch(); break;
+          case "toggle":
+            if (!id) return;
+            state.expanded.has(id) ? state.expanded.delete(id) : state.expanded.add(id);
+            if (!state.expanded.has(id) && state.editingId === id) state.editingId = null;
+            render();
+            break;
+          case "copy-field":
+            if (!item) return;
+            copyText(item[event.currentTarget.dataset.field] || "", event.currentTarget);
+            break;
+          case "copy-body":
+            if (!item) return;
+            copyText(item.body || "", event.currentTarget);
+            break;
+          case "edit":
+            if (!item) return;
+            state.editingId = id;
+            state.expanded.add(id);
+            render();
+            requestAnimationFrame(() => {
+              document.querySelector(`[data-id="${CSS.escape(id)}"] input[name="title"]`)?.focus();
+            });
+            break;
+          case "cancel-edit":
+            state.editingId = null;
+            render();
+            break;
+          case "save-edit":
+            saveEdit(card, item);
+            break;
+          case "select-edit-color":
+            selectEditColor(event.currentTarget);
+            break;
+          case "delete":
+            if (item) openDeleteDialog(item);
+            break;
+          case "view-full":
+            if (item) openFullModal(item);
+            break;
+        }
+      }
+
+      function selectEditColor(button) {
+        const form = button.closest("form");
+        form.querySelectorAll(".color-option").forEach(el => el.classList.remove("selected"));
+        button.classList.add("selected");
+        form.elements.labelColor.value = button.dataset.color;
+      }
+
+      function saveEdit(card, item) {
+        const form = card.querySelector("[data-edit-form]");
+        const title = form.elements.title.value.trim();
+        const error = form.querySelector("[data-edit-error]");
+        if (!title) {
+          error.hidden = false;
+          form.elements.title.focus();
+          return;
+        }
+        error.hidden = true;
+        item.title = title;
+        item.purpose = form.elements.purpose.value;
+        item.description = form.elements.description.value;
+        item.body = form.elements.body.value;
+        item.labelColor = form.elements.labelColor.value;
+        item.updatedAt = Date.now();
+        state.editingId = null;
+        saveItems();
+        render();
+        showToast("更新しました");
+      }
+
+      function renderColorOptions() {
+        els.newColorOptions.innerHTML = labelColors.map(color => `
+          <button type="button" class="color-option ${color.value === state.newLabelColor ? "selected" : ""}"
+            data-color="${color.value}" aria-label="${color.name}">
+            <span style="background:${color.value}"></span>
+          </button>`).join("");
+        els.newColorOptions.querySelectorAll(".color-option").forEach(button => {
+          button.addEventListener("click", () => {
+            state.newLabelColor = button.dataset.color;
+            renderColorOptions();
+          });
+        });
+      }
+
+      function openAddSheet() {
+        state.focusReturn = document.activeElement;
+        els.sheetOverlay.hidden = false;
+        document.body.style.overflow = "hidden";
+        renderColorOptions();
+        requestAnimationFrame(() => els.newTitle.focus());
+      }
+
+      function formHasData() {
+        return [els.newTitle, els.newPurpose, els.newDescription, els.newBody]
+          .some(input => input.value.trim()) || state.newLabelColor !== labelColors[0].value;
+      }
+
+      function requestCloseAdd() {
+        if (formHasData()) {
+          openConfirmDialog({
+            title: "入力内容を破棄しますか？",
+            message: "入力した内容は保存されません。",
+            confirmLabel: "破棄",
+            danger: true,
+            onConfirm: closeAddSheet
+          });
+        } else {
+          closeAddSheet();
+        }
+      }
+
+      function closeAddSheet() {
+        els.sheetOverlay.hidden = true;
+        document.body.style.overflow = "";
+        resetAddForm();
+        state.focusReturn?.focus?.();
+      }
+
+      function resetAddForm() {
+        els.addForm.reset();
+        state.newLabelColor = labelColors[0].value;
+        els.titleField.classList.remove("invalid");
+        els.titleError.hidden = true;
+        renderColorOptions();
+      }
+
+      function saveNewItem() {
+        const title = els.newTitle.value.trim();
+        if (!title) {
+          els.titleField.classList.add("invalid");
+          els.titleError.hidden = false;
+          els.newTitle.focus();
+          return;
+        }
+        const now = Date.now();
+        const item = {
+          id: cryptoRandomId(),
+          title,
+          purpose: els.newPurpose.value,
+          description: els.newDescription.value,
+          body: els.newBody.value,
+          labelColor: state.newLabelColor,
+          createdAt: now,
+          updatedAt: now
+        };
+        state.items.push(item);
+        state.expanded.add(item.id);
+        saveItems();
+        closeAddSheet();
+        render();
+        showToast("追加しました");
+      }
+
+      function clearSearch() {
+        state.query = "";
+        els.searchInput.value = "";
+        els.searchClear.hidden = true;
+        render();
+        els.searchInput.focus();
+      }
+
+      function openDeleteDialog(item) {
+        openConfirmDialog({
+          title: "このプロンプトを削除しますか？",
+          message: "削除した内容は元に戻せません。",
+          confirmLabel: "削除",
+          danger: true,
+          onConfirm: () => {
+            state.items = state.items.filter(entry => entry.id !== item.id);
+            state.expanded.delete(item.id);
+            if (state.editingId === item.id) state.editingId = null;
+            saveItems();
+            render();
+            showToast("削除しました");
           }
         });
       }
 
-      function autoGrow(area) {
-        area.style.height = 'auto';
-        area.style.height = Math.max(area.scrollHeight, 86) + 'px';
+      function openConfirmDialog({ title, message, confirmLabel, danger = false, onConfirm }, extra = null) {
+        const previousFocus = document.activeElement;
+        els.modalRoot.innerHTML = `
+          <div class="modal-overlay" data-dialog-overlay>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+              <h2 id="confirmTitle">${escapeHtml(title)}</h2>
+              <p>${escapeHtml(message)}</p>
+              <div class="dialog-actions">
+                <button class="secondary-button" data-dialog-cancel>キャンセル</button>
+                ${extra ? `<button class="secondary-button" data-dialog-extra>${escapeHtml(extra.extraButtonLabel)}</button>` : ""}
+                <button class="${danger ? "danger-button" : "primary-button"}" data-dialog-confirm>${escapeHtml(confirmLabel)}</button>
+              </div>
+            </div>
+          </div>`;
+        const overlay = els.modalRoot.querySelector("[data-dialog-overlay]");
+        const cancel = els.modalRoot.querySelector("[data-dialog-cancel]");
+        const confirm = els.modalRoot.querySelector("[data-dialog-confirm]");
+        const extraButton = els.modalRoot.querySelector("[data-dialog-extra]");
+
+        const close = () => {
+          els.modalRoot.innerHTML = "";
+          previousFocus?.focus?.();
+        };
+
+        cancel.addEventListener("click", close);
+        confirm.addEventListener("click", () => { close(); onConfirm(); });
+        extraButton?.addEventListener("click", () => { close(); extra.onExtra(); });
+        overlay.addEventListener("keydown", event => trapFocus(event, overlay));
+        requestAnimationFrame(() => cancel.focus());
       }
 
-      async function copyText(text, success = 'コピーしました') {
+      function openFullModal(item) {
+        const previousFocus = document.activeElement;
+        els.modalRoot.innerHTML = `
+          <div class="modal-overlay" data-full-overlay>
+            <section class="modal" role="dialog" aria-modal="true" aria-labelledby="fullTitle">
+              <div class="modal-head">
+                <h2 id="fullTitle">本文</h2>
+                <button class="icon-button" data-close-full aria-label="全文表示を閉じる">×</button>
+              </div>
+              <div class="modal-content">
+                <div class="full-body-box">
+                  <button class="copy-mini full-copy" data-copy-full aria-label="本文をコピー">${copyIcon()}</button>
+                  <pre class="full-body-text">${escapeHtml(item.body || "未入力")}</pre>
+                  <div class="full-body-title">${escapeHtml(item.title)}</div>
+                </div>
+              </div>
+            </section>
+          </div>`;
+
+        const overlay = els.modalRoot.querySelector("[data-full-overlay]");
+        const closeButton = els.modalRoot.querySelector("[data-close-full]");
+        const copyButton = els.modalRoot.querySelector("[data-copy-full]");
+        let startY = null;
+
+        const close = () => {
+          els.modalRoot.innerHTML = "";
+          previousFocus?.focus?.();
+        };
+
+        closeButton.addEventListener("click", close);
+        copyButton.addEventListener("click", () => copyText(item.body || "", copyButton));
+        overlay.addEventListener("keydown", event => {
+          if (event.key === "Escape") close();
+          trapFocus(event, overlay);
+        });
+        overlay.addEventListener("touchstart", event => { startY = event.touches[0].clientY; }, { passive: true });
+        overlay.addEventListener("touchend", event => {
+          if (startY !== null && event.changedTouches[0].clientY - startY > 90) close();
+          startY = null;
+        }, { passive: true });
+        requestAnimationFrame(() => closeButton.focus());
+      }
+
+      function trapFocus(event, container) {
+        if (event.key !== "Tab") return;
+        const focusable = [...container.querySelectorAll(
+          'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )];
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault(); last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault(); first.focus();
+        }
+      }
+
+      async function copyText(text, button) {
+        if (!text) {
+          showToast("コピーする内容がありません");
+          return;
+        }
         try {
           await navigator.clipboard.writeText(text);
         } catch {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          ta.remove();
+          const area = document.createElement("textarea");
+          area.value = text;
+          area.style.position = "fixed";
+          area.style.opacity = "0";
+          document.body.appendChild(area);
+          area.select();
+          document.execCommand("copy");
+          area.remove();
         }
-        showToast(success);
+
+        const original = button.innerHTML;
+        button.innerHTML = `<span aria-hidden="true">✓</span>${button.classList.contains("action-button") ? "<span>完了</span>" : ""}`;
+        setTimeout(() => { if (button.isConnected) button.innerHTML = original; }, 1000);
+        showToast("コピーしました");
       }
 
-      let toastTimer;
       function showToast(message) {
-        clearTimeout(toastTimer);
+        clearTimeout(state.toastTimer);
         els.toast.textContent = message;
-        els.toast.classList.add('show');
-        toastTimer = setTimeout(() => els.toast.classList.remove('show'), 1400);
+        els.toast.classList.add("show");
+        state.toastTimer = setTimeout(() => els.toast.classList.remove("show"), 1800);
       }
 
-      function openAdd() {
-        els.addForm.reset();
-        els.addColor.value = '#ff8a1f';
-        els.addColorCode.textContent = '#ff8a1f';
-        state.formDirty = false;
-        els.formBackdrop.classList.add('open');
-        els.addSheet.classList.add('open');
-        document.body.style.overflow = 'hidden';
-        setTimeout(() => els.addTitle.focus(), 260);
-        bindAutoGrow(els.addForm);
-      }
+      function openSortMenu() {
+        closeSortMenu();
+        const rect = els.sortButton.getBoundingClientRect();
+        const menu = document.createElement("div");
+        menu.className = "sort-menu";
+        menu.id = "sortMenu";
+        menu.setAttribute("role", "menu");
+        menu.style.top = `${rect.bottom + 6}px`;
+        menu.style.left = `${Math.min(window.innerWidth - 202, Math.max(10, rect.right - 190))}px`;
+        menu.innerHTML = sortOptions.map(option => `
+          <button class="sort-item" role="menuitemradio" aria-checked="${state.sort === option.value}"
+            data-sort="${option.value}">
+            <span>${option.label}</span>
+            <span class="sort-check">${state.sort === option.value ? "✓" : ""}</span>
+          </button>`).join("");
+        document.body.appendChild(menu);
+        els.sortButton.setAttribute("aria-expanded", "true");
 
-      function closeAdd(force = false) {
-        if (!force && state.formDirty) {
-          openConfirm(
-            '入力内容を破棄しますか？',
-            '保存していない入力内容は失われます。',
-            () => closeAdd(true),
-            '破棄'
-          );
-          return;
-        }
-        els.formBackdrop.classList.remove('open');
-        els.addSheet.classList.remove('open');
-        document.body.style.overflow = '';
-        state.formDirty = false;
-      }
-
-      function saveNewPrompt() {
-        const data = new FormData(els.addForm);
-        const title = String(data.get('title') || '').trim();
-        if (!title) {
-          showToast('タイトルを入力してください');
-          els.addTitle.focus();
-          return;
-        }
-        const stamp = nowIso();
-        state.prompts.unshift({
-          id: uid(),
-          title,
-          purpose: String(data.get('purpose') || '').trim(),
-          description: String(data.get('description') || ''),
-          body: String(data.get('body') || ''),
-          color: String(data.get('color') || '#ff8a1f'),
-          createdAt: stamp,
-          updatedAt: stamp
-        });
-        save();
-        closeAdd(true);
-        render();
-        showToast('保存しました');
-      }
-
-      function findPrompt(id) {
-        return state.prompts.find(p => p.id === id);
-      }
-
-      function startEdit(id) {
-        state.editingId = id;
-        state.expanded.add(id);
-        render();
-        const card = els.list.querySelector(`[data-id="${CSS.escape(id)}"]`);
-        card?.scrollIntoView({behavior:'smooth', block:'center'});
-      }
-
-      function saveEdit(card, id) {
-        const prompt = findPrompt(id);
-        if (!prompt) return;
-        const title = $('.edit-title', card).value.trim();
-        if (!title) {
-          showToast('タイトルを入力してください');
-          $('.edit-title', card).focus();
-          return;
-        }
-        prompt.title = title;
-        prompt.purpose = $('.edit-purpose', card).value.trim();
-        prompt.description = $('.edit-description', card).value;
-        prompt.body = $('.edit-body', card).value;
-        prompt.color = $('.edit-color', card).value;
-        prompt.updatedAt = nowIso();
-        state.editingId = null;
-        save();
-        render();
-        showToast('更新しました');
-      }
-
-      function deletePrompt(id) {
-        const prompt = findPrompt(id);
-        if (!prompt) return;
-        openConfirm(
-          '削除しますか？',
-          `「${prompt.title}」を削除します。この操作は元に戻せません。`,
-          () => {
-            state.prompts = state.prompts.filter(p => p.id !== id);
-            state.expanded.delete(id);
-            if (state.editingId === id) state.editingId = null;
-            save();
+        menu.querySelectorAll("[data-sort]").forEach(button => {
+          button.addEventListener("click", () => {
+            state.sort = button.dataset.sort;
+            saveSort();
+            closeSortMenu();
             render();
-            showToast('削除しました');
-          },
-          '削除'
-        );
+          });
+        });
+
+        setTimeout(() => document.addEventListener("click", outsideSortClick), 0);
       }
 
-      function combinedPrompt(p) {
-        return [
-          `タイトル\n${p.title || '未入力'}`,
-          `用途\n${p.purpose || '未入力'}`,
-          `説明\n${p.description || '未入力'}`,
-          `本文\n${p.body || '未入力'}`
-        ].join('\n\n');
+      function outsideSortClick(event) {
+        const menu = document.getElementById("sortMenu");
+        if (!menu) return;
+        if (!menu.contains(event.target) && event.target !== els.sortButton) closeSortMenu();
       }
 
-      function openViewer(prompt) {
-        if (!prompt) return;
-        state.viewerPrompt = prompt;
-        els.viewerText.textContent = prompt.body || '未入力';
-        els.viewerTitle.textContent = prompt.title;
-        els.viewerBackdrop.classList.add('open');
-        els.viewer.classList.add('open');
-        document.body.style.overflow = 'hidden';
+      function closeSortMenu() {
+        document.getElementById("sortMenu")?.remove();
+        els.sortButton.setAttribute("aria-expanded", "false");
+        document.removeEventListener("click", outsideSortClick);
       }
 
-      function closeViewer() {
-        els.viewerBackdrop.classList.remove('open');
-        els.viewer.classList.remove('open');
-        document.body.style.overflow = '';
-        state.viewerPrompt = null;
+      function openAppMenu() {
+        closeAppMenu();
+        const rect = els.menuButton.getBoundingClientRect();
+        const menu = document.createElement("div");
+        menu.className = "sort-menu";
+        menu.id = "appMenu";
+        menu.setAttribute("role", "menu");
+        menu.style.top = `${rect.bottom + 6}px`;
+        menu.style.left = `${Math.min(window.innerWidth - 202, Math.max(10, rect.right - 190))}px`;
+        menu.innerHTML = `
+          <button class="sort-item" role="menuitem" data-action="export">
+            <span>書き出し（JSON）</span>
+          </button>
+          <button class="sort-item" role="menuitem" data-action="import">
+            <span>読み込み（JSON）</span>
+          </button>`;
+        document.body.appendChild(menu);
+        els.menuButton.setAttribute("aria-expanded", "true");
+
+        menu.querySelector('[data-action="export"]').addEventListener("click", () => {
+          closeAppMenu();
+          exportItems();
+        });
+        menu.querySelector('[data-action="import"]').addEventListener("click", () => {
+          closeAppMenu();
+          els.importFileInput.click();
+        });
+
+        setTimeout(() => document.addEventListener("click", outsideAppMenuClick), 0);
       }
 
-      function openConfirm(title, text, onOk, okLabel = '実行') {
-        state.pendingConfirm = onOk;
-        els.confirmTitle.textContent = title;
-        els.confirmText.textContent = text;
-        els.confirmOk.textContent = okLabel;
-        els.confirmBackdrop.classList.add('open');
-        els.confirmBox.classList.add('open');
+      function outsideAppMenuClick(event) {
+        const menu = document.getElementById("appMenu");
+        if (!menu) return;
+        if (!menu.contains(event.target) && event.target !== els.menuButton) closeAppMenu();
       }
 
-      function closeConfirm(run = false) {
-        const fn = state.pendingConfirm;
-        els.confirmBackdrop.classList.remove('open');
-        els.confirmBox.classList.remove('open');
-        state.pendingConfirm = null;
-        if (run && typeof fn === 'function') fn();
+      function closeAppMenu() {
+        document.getElementById("appMenu")?.remove();
+        els.menuButton.setAttribute("aria-expanded", "false");
+        document.removeEventListener("click", outsideAppMenuClick);
       }
 
-      els.addButton.addEventListener('click', openAdd);
-      els.cancelAdd.addEventListener('click', () => closeAdd(false));
-      els.saveAdd.addEventListener('click', saveNewPrompt);
-      els.addForm.addEventListener('input', () => state.formDirty = true);
-      els.addColor.addEventListener('input', () => {
-        els.addColorCode.textContent = els.addColor.value;
-        state.formDirty = true;
-      });
-
-      els.search.addEventListener('input', render);
-      els.clear.addEventListener('click', () => {
-        els.search.value = '';
-        els.search.focus();
-        render();
-      });
-      els.sort.addEventListener('change', render);
-
-      els.list.addEventListener('input', e => {
-        if (e.target.classList.contains('edit-color')) {
-          const card = e.target.closest('.prompt-card');
-          $('.edit-color-code', card).textContent = e.target.value;
-        }
-      });
-
-      els.list.addEventListener('click', e => {
-        const card = e.target.closest('.prompt-card');
-        if (!card) return;
-        const id = card.dataset.id;
-        const prompt = findPrompt(id);
-        const toggle = e.target.closest('.toggle-card');
-        if (toggle) {
-          if (state.expanded.has(id)) state.expanded.delete(id);
-          else state.expanded.add(id);
-          if (state.editingId === id && !state.expanded.has(id)) state.editingId = null;
-          render();
+      function exportItems() {
+        if (!state.items.length) {
+          showToast("書き出す内容がありません");
           return;
         }
-        const actionEl = e.target.closest('[data-action]');
-        if (!actionEl || !prompt) return;
-        const action = actionEl.dataset.action;
+        const payload = {
+          app: "puronputo-souko",
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          items: state.items
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        const stamp = new Date().toISOString().slice(0, 10);
+        link.href = url;
+        link.download = `puronputo-souko-${stamp}.json`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        showToast("書き出しました");
+      }
 
-        if (action === 'copy-field') {
-          copyText(prompt[actionEl.dataset.field] || '');
-        } else if (action === 'copy-all') {
-          copyText(combinedPrompt(prompt), '全項目をコピーしました');
-        } else if (action === 'edit') {
-          startEdit(id);
-        } else if (action === 'delete') {
-          deletePrompt(id);
-        } else if (action === 'cancel-edit') {
-          state.editingId = null;
-          render();
-        } else if (action === 'save-edit') {
-          saveEdit(card, id);
-        } else if (action === 'open-viewer') {
-          openViewer(prompt);
+      function handleImportFile(event) {
+        const file = event.target.files && event.target.files[0];
+        event.target.value = "";
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          let parsed;
+          try {
+            parsed = JSON.parse(reader.result);
+          } catch (error) {
+            showToast("読み込みに失敗しました（不正なファイル）");
+            return;
+          }
+
+          const incomingRaw = Array.isArray(parsed) ? parsed : parsed?.items;
+          if (!Array.isArray(incomingRaw)) {
+            showToast("読み込みに失敗しました（形式が不正です）");
+            return;
+          }
+
+          const incoming = incomingRaw.map(normalizeItem).filter(Boolean);
+          if (!incoming.length) {
+            showToast("読み込める内容がありませんでした");
+            return;
+          }
+
+          openConfirmDialog({
+            title: `${incoming.length}件のプロンプトを読み込みますか？`,
+            message: "「追加」で今の内容に追加、「置き換え」ですべて入れ替えられます。",
+            confirmLabel: "追加",
+            onConfirm: () => {
+              const existingIds = new Set(state.items.map(entry => entry.id));
+              incoming.forEach(entry => {
+                if (existingIds.has(entry.id)) entry.id = cryptoRandomId();
+              });
+              state.items = [...incoming, ...state.items];
+              saveItems();
+              render();
+              showToast(`${incoming.length}件追加しました`);
+            }
+          }, {
+            extraButtonLabel: "置き換え",
+            onExtra: () => {
+              state.items = incoming;
+              state.expanded.clear();
+              saveItems();
+              render();
+              showToast(`${incoming.length}件で置き換えました`);
+            }
+          });
+        };
+        reader.onerror = () => showToast("ファイルを読み込めませんでした");
+        reader.readAsText(file);
+      }
+
+      function autoGrow(textarea) {
+        const resize = () => {
+          textarea.style.height = "auto";
+          textarea.style.height = `${Math.min(textarea.scrollHeight, 360)}px`;
+        };
+        textarea.addEventListener("input", resize);
+        resize();
+      }
+
+      els.searchInput.addEventListener("input", () => {
+        state.query = els.searchInput.value;
+        els.searchClear.hidden = !state.query;
+        render();
+      });
+
+      els.searchClear.addEventListener("click", clearSearch);
+
+      els.searchToggle.addEventListener("click", () => {
+        els.appHeader.classList.remove("compact");
+        requestAnimationFrame(() => els.searchInput.focus());
+      });
+
+      els.sortButton.addEventListener("click", event => {
+        event.stopPropagation();
+        document.getElementById("sortMenu") ? closeSortMenu() : openSortMenu();
+      });
+
+      els.menuButton.addEventListener("click", event => {
+        event.stopPropagation();
+        document.getElementById("appMenu") ? closeAppMenu() : openAppMenu();
+      });
+
+      els.importFileInput.addEventListener("change", handleImportFile);
+
+      els.addButton.addEventListener("click", openAddSheet);
+      els.sheetClose.addEventListener("click", requestCloseAdd);
+      els.cancelAdd.addEventListener("click", requestCloseAdd);
+      els.saveAdd.addEventListener("click", saveNewItem);
+      els.newTitle.addEventListener("input", () => {
+        if (els.newTitle.value.trim()) {
+          els.titleField.classList.remove("invalid");
+          els.titleError.hidden = true;
         }
       });
 
-      els.viewerClose.addEventListener('click', closeViewer);
-      els.viewerBackdrop.addEventListener('click', closeViewer);
-      els.viewerCopy.addEventListener('click', () => {
-        if (state.viewerPrompt) copyText(state.viewerPrompt.body || '', '本文をコピーしました');
+      [els.newDescription, els.newBody].forEach(autoGrow);
+
+      els.sheetOverlay.addEventListener("keydown", event => {
+        if (event.key === "Escape") requestCloseAdd();
+        trapFocus(event, els.sheetOverlay);
       });
 
-      let swipeStartY = null;
-      els.viewerSwipeArea.addEventListener('touchstart', e => {
-        swipeStartY = e.touches[0].clientY;
-      }, {passive:true});
-      els.viewerSwipeArea.addEventListener('touchend', e => {
-        if (swipeStartY == null) return;
-        const delta = e.changedTouches[0].clientY - swipeStartY;
-        swipeStartY = null;
-        if (delta > 90) closeViewer();
-      }, {passive:true});
-
-      els.confirmCancel.addEventListener('click', () => closeConfirm(false));
-      els.confirmOk.addEventListener('click', () => closeConfirm(true));
-      els.confirmBackdrop.addEventListener('click', () => closeConfirm(false));
-
-      window.addEventListener('scroll', () => {
-        if (els.addSheet.classList.contains('open') || els.viewer.classList.contains('open')) return;
-        const y = window.scrollY;
-        const delta = y - state.lastScrollY;
-        if (y < 20) {
-          state.searchVisible = true;
-        } else if (delta > 8) {
-          state.searchVisible = false;
-        } else if (delta < -8) {
-          state.searchVisible = true;
+      window.addEventListener("scroll", () => {
+        const currentY = window.scrollY;
+        const delta = currentY - state.lastScrollY;
+        if (currentY > 90 && delta > 8 && document.activeElement !== els.searchInput) {
+          els.appHeader.classList.add("compact");
+        } else if (delta < -6 || currentY < 40) {
+          els.appHeader.classList.remove("compact");
         }
-        els.searchShell.classList.toggle('hidden-on-scroll', !state.searchVisible);
-        document.body.classList.toggle('search-hidden', !state.searchVisible);
-        state.lastScrollY = y;
-      }, {passive:true});
+        state.lastScrollY = currentY;
+      }, { passive: true });
 
-      document.addEventListener('keydown', e => {
-        if (e.key !== 'Escape') return;
-        if (els.confirmBox.classList.contains('open')) closeConfirm(false);
-        else if (els.viewer.classList.contains('open')) closeViewer();
-        else if (els.addSheet.classList.contains('open')) closeAdd(false);
-      });
+      window.addEventListener("resize", closeSortMenu);
+      window.addEventListener("resize", closeAppMenu);
 
-      load();
+      renderColorOptions();
       render();
-      bindAutoGrow();
     })();
   </script>
 </body>
