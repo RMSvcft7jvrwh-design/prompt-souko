@@ -198,18 +198,16 @@ test('基準版と空画面・カード・登録画面の画像が一致する',
   test.skip(!process.env.PROMPT_SOUKO_BASELINE, '比較には基準版のディレクトリを指定する');
   const baselineUrl = 'http://127.0.0.1:8171/';
   await start(page);
-  const snapshot = () => page.screenshot({ animations: 'disabled', caret: 'hide' });
+  const snapshot = filename => page.screenshot({
+    animations: 'disabled', caret: 'hide', path: test.info().outputPath(filename)
+  });
   const compare = async (prepare, name) => {
     await page.goto(baselineUrl);
     await prepare();
-    const reference = await snapshot();
+    const reference = await snapshot(`${name}-baseline.png`);
     await page.goto('/');
     await prepare();
-    const current = await snapshot();
-    if (!reference.equals(current)) {
-      await test.info().attach(`${name}-baseline`, { body: reference, contentType: 'image/png' });
-      await test.info().attach(`${name}-current`, { body: current, contentType: 'image/png' });
-    }
+    const current = await snapshot(`${name}-current.png`);
     expect(current.equals(reference), name).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
   };
