@@ -3,20 +3,71 @@
 
   const { config: { labelColors }, utils: { cryptoRandomId } } = globalThis.PromptSouko;
 
-  function normalizeItem(item) {
-    if (!item || typeof item !== "object") return null;
-    const now = Date.now();
-    return {
-      id: String(item.id || cryptoRandomId()),
-      title: String(item.title || "").trim(),
-      purpose: String(item.purpose || ""),
-      description: String(item.description || ""),
-      body: String(item.body || ""),
-      labelColor: String(item.labelColor || labelColors[0].value),
-      createdAt: Number(item.createdAt) || now,
-      updatedAt: Number(item.updatedAt) || Number(item.createdAt) || now
-    };
+  function createUniqueId(reserved) {
+    const base = cryptoRandomId();
+    let id = base;
+    for (let suffix = 1; reserved.has(id); suffix++) {
+      id = `${base}-${suffix}`;
+    }
+    return id;
   }
 
-  globalThis.PromptSouko.model = { normalizeItem };
+  function normalizeItems(records, existingItems = []) {
+    const used = new Set(existingItems.map(item => item.id));
+    // Keep IDs from later rows available even when an earlier row needs a new ID.
+    const reserved = new Set([...used, ...records.map(record => record.id).filter(Boolean)]);
+    const now = Date.now();
+    return records.map(record => {
+      const id = record.id && !used.has(record.id) ? record.id : createUniqueId(reserved);
+      reserved.add(id);
+      used.add(id);
+      const createdAt = record.createdAt ?? now;
+      return {
+        id,
+        title: record.title,
+        purpose: record.purpose ?? "",
+        description: record.description ?? "",
+        body: record.body ?? "",
+        labelColor: record.labelColor || labelColors[0].value,
+        createdAt,
+        updatedAt: record.updatedAt ?? createdAt
+      };
+    });
+  }
+
+  function validateItems(records) {
+    if (!Array.isArray(records)) throw new TypeError("プロンプトの配列が必要です。");
+    records.forEach(validateItem);
+  }
+
+  function validateItem(item) {
+    if (!item || typeof item !== "object" || Array.isArray(item) ||
+        typeof item.title !== "string" || !item.title.trim()) {
+      throw new TypeError("有効なタイトルが必要です。");
+    }
+    for (const field of ["id", "purpose", "description", "body", "labelColor"]) {
+      if (item[field] !== undefined && typeof item[field] !== "string") {
+        throw new TypeError(`${field} は文字列で指定してください。`);
+      }
+    }
+    for (const field of ["createdAt", "updatedAt"]) {
+      if (item[field] !== undefined && !Number.isFinite(item[field])) {
+        throw new TypeError(`${field} は有限の数値で指定してください。`);
+      }
+    }
+  }
+
+  function loadStoredItems(records) {
+    validateItems(records);
+    const ids = new Set();
+    for (const record of records) {
+      const id = record.id;
+      if (!id) continue;
+      if (ids.has(id)) throw new TypeError("保存済みのIDが重複しています。");
+      ids.add(id);
+    }
+    return normalizeItems(records);
+  }
+
+  globalThis.PromptSouko.model = { createUniqueId, validateItems, normalizeItems, loadStoredItems };
 })();

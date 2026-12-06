@@ -1,24 +1,34 @@
 (() => {
   "use strict";
 
-  const { config: { STORAGE_KEY, SORT_KEY, sortOptions }, model: { normalizeItem } } = globalThis.PromptSouko;
+  const { config: { STORAGE_KEY, SORT_KEY, sortOptions }, model: { loadStoredItems } } = globalThis.PromptSouko;
+  const defaultSort = sortOptions[0].value;
 
-  function loadItems() {
+  function loadState() {
+    let raw;
+    let savedSort;
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return [];
-      return parsed.map(normalizeItem).filter(Boolean);
+      raw = localStorage.getItem(STORAGE_KEY);
+      savedSort = localStorage.getItem(SORT_KEY);
     } catch (error) {
-      console.warn("保存データを読み込めませんでした。", error);
-      return [];
+      console.warn("ブラウザーの保存領域にアクセスできませんでした。", error);
+      return { items: [], sort: defaultSort, readError: { kind: "access" } };
     }
-  }
 
-  function loadSort() {
-    const saved = localStorage.getItem(SORT_KEY);
-    return sortOptions.some(option => option.value === saved) ? saved : "created-desc";
+    const sort = sortOptions.some(option => option.value === savedSort) ? savedSort : defaultSort;
+    if (raw === null) return { items: [], sort, readError: null };
+
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return { items: [], sort, readError: { kind: "invalid-data", detail: "保存されたJSONの構文に問題があります。" } };
+    }
+    try {
+      return { items: loadStoredItems(parsed), sort, readError: null };
+    } catch (error) {
+      return { items: [], sort, readError: { kind: "invalid-data", detail: error.message } };
+    }
   }
 
   function saveItems(items) {
@@ -36,5 +46,5 @@
     catch (error) { console.warn("並び順を保存できませんでした。", error); }
   }
 
-  globalThis.PromptSouko.storage = { loadItems, loadSort, saveItems, saveSort };
+  globalThis.PromptSouko.storage = { loadState, saveItems, saveSort };
 })();

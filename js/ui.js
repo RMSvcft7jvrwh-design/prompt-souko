@@ -39,6 +39,23 @@
       bindContentEvents(handleContentAction);
     }
 
+    function renderStorageError({ kind, detail }) {
+      const accessDenied = kind === "access";
+      const title = accessDenied ? "保存領域にアクセスできません" : "保存データを読み込めません";
+      const recovery = accessDenied
+        ? "ブラウザーのサイトデータへのアクセス設定を確認し、再読み込みしてください。"
+        : "元の保存データを退避して形式を確認するか、別のブラウザープロファイルで正常なJSONバックアップを復元してください。";
+      els.itemCount.textContent = "—";
+      els.contentArea.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-card" role="alert">
+            <h2>${escapeHtml(title)}</h2>
+            <p>${detail ? `${escapeHtml(detail)} ` : ""}データを保護するため、書き込みを停止しました。</p>
+            <p>${escapeHtml(recovery)}</p>
+          </div>
+        </div>`;
+    }
+
     function renderEmptyState() {
       return `
         <div class="empty-state">
@@ -152,6 +169,7 @@
     }
 
     function renderEditForm(item) {
+      // The HTML parser discards one newline immediately after each textarea tag.
       return `
         <form class="edit-form" data-edit-form>
           <div class="field">
@@ -165,11 +183,13 @@
           </div>
           <div class="field">
             <label>説明</label>
-            <textarea name="description" rows="3">${escapeHtml(item.description)}</textarea>
+            <textarea name="description" rows="3">
+${escapeHtml(item.description)}</textarea>
           </div>
           <div class="field">
             <label>本文</label>
-            <textarea name="body" rows="5">${escapeHtml(item.body)}</textarea>
+            <textarea name="body" rows="5">
+${escapeHtml(item.body)}</textarea>
           </div>
           <div class="field">
             <label>用途ラベル色</label>
@@ -259,8 +279,8 @@
       };
 
       cancel.addEventListener("click", close);
-      confirm.addEventListener("click", () => { close(); onConfirm(); });
-      extraButton?.addEventListener("click", () => { close(); extra.onExtra(); });
+      confirm.addEventListener("click", () => { if (onConfirm() !== false) close(); });
+      extraButton?.addEventListener("click", () => { if (extra.onExtra() !== false) close(); });
       overlay.addEventListener("keydown", event => trapFocus(event, overlay));
       requestAnimationFrame(() => cancel.focus());
     }
@@ -277,7 +297,7 @@
             <div class="modal-content">
               <div class="full-body-box">
                 <button class="copy-mini full-copy" data-copy-full aria-label="本文をコピー">${copyIcon()}</button>
-                <pre class="full-body-text">${escapeHtml(item.body || "未入力")}</pre>
+                <pre class="full-body-text"></pre>
                 <div class="full-body-title">${escapeHtml(item.title)}</div>
               </div>
             </div>
@@ -285,6 +305,7 @@
         </div>`;
 
       const overlay = els.modalRoot.querySelector("[data-full-overlay]");
+      overlay.querySelector(".full-body-text").textContent = item.body || "未入力";
       const closeButton = els.modalRoot.querySelector("[data-close-full]");
       const copyButton = els.modalRoot.querySelector("[data-copy-full]");
       let startY = null;
@@ -331,20 +352,32 @@
       try {
         await navigator.clipboard.writeText(text);
       } catch {
-        const area = document.createElement("textarea");
-        area.value = text;
-        area.style.position = "fixed";
-        area.style.opacity = "0";
-        document.body.appendChild(area);
-        area.select();
-        document.execCommand("copy");
-        area.remove();
+        if (!copyWithSelection(text)) {
+          showToast("コピーできませんでした");
+          return;
+        }
       }
 
       const original = button.innerHTML;
       button.innerHTML = `<span aria-hidden="true">✓</span>${button.classList.contains("action-button") ? "<span>完了</span>" : ""}`;
       setTimeout(() => { if (button.isConnected) button.innerHTML = original; }, 1000);
       showToast("コピーしました");
+    }
+
+    function copyWithSelection(text) {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      try {
+        area.select();
+        return document.execCommand("copy");
+      } catch {
+        return false;
+      } finally {
+        area.remove();
+      }
     }
 
     function showToast(message) {
@@ -448,7 +481,7 @@
     }
 
     return {
-      render, selectEditColor, renderColorOptions, openConfirmDialog, openFullModal,
+      render, renderStorageError, selectEditColor, renderColorOptions, openConfirmDialog, openFullModal,
       trapFocus, copyText, showToast, openSortMenu, closeSortMenu, openAppMenu, closeAppMenu, autoGrow
     };
   }

@@ -1,13 +1,14 @@
 (() => {
   "use strict";
 
-  const { config: { labelColors }, model: { normalizeItem }, utils: { cryptoRandomId },
-    search: { getVisibleItems }, storage: { loadItems, loadSort, saveItems, saveSort },
+  const { config: { labelColors }, model: { createUniqueId, validateItems, normalizeItems },
+    search: { getVisibleItems }, storage: { loadState, saveItems, saveSort },
     createUi } = globalThis.PromptSouko;
 
+  const { items, sort, readError } = loadState();
   const state = {
-    items: loadItems(),
-    sort: loadSort(),
+    items,
+    sort,
     query: "",
     expanded: new Set(),
     editingId: null,
@@ -45,11 +46,12 @@
   };
 
   const {
-    render: renderList, selectEditColor, renderColorOptions, openConfirmDialog, openFullModal,
+    render: renderList, renderStorageError, selectEditColor, renderColorOptions, openConfirmDialog, openFullModal,
     trapFocus, copyText, showToast, openSortMenu, closeSortMenu, openAppMenu, closeAppMenu, autoGrow
   } = createUi(els, state, {
     onSelectColor: color => { state.newLabelColor = color; },
     onSelectSort: sort => {
+      if (readError) return;
       state.sort = sort;
       saveSort(sort);
     },
@@ -58,11 +60,21 @@
   });
 
   function render() {
+    if (readError) {
+      renderStorageError(readError);
+      return;
+    }
     renderList(getVisibleItems(state.items, state.query, state.sort), handleContentAction);
   }
 
-  function persistItems() {
-    if (!saveItems(state.items)) showToast("保存に失敗しました");
+  function persistItems(nextItems) {
+    if (readError) return false;
+    if (!saveItems(nextItems)) {
+      showToast("保存に失敗しました");
+      return false;
+    }
+    state.items = nextItems;
+    return true;
   }
 
   function handleContentAction(event) {
@@ -126,16 +138,24 @@
       return;
     }
     error.hidden = true;
-    item.title = title;
-    item.purpose = form.elements.purpose.value;
-    item.description = form.elements.description.value;
-    item.body = form.elements.body.value;
-    item.labelColor = form.elements.labelColor.value;
-    item.updatedAt = Date.now();
+    const edited = {
+      ...item,
+      title,
+      purpose: form.elements.purpose.value,
+      description: editedTextarea(form.elements.description, item.description),
+      body: editedTextarea(form.elements.body, item.body),
+      labelColor: form.elements.labelColor.value,
+      updatedAt: Date.now()
+    };
+    if (!persistItems(state.items.map(entry => entry.id === item.id ? edited : entry))) return;
     state.editingId = null;
-    persistItems();
     render();
     showToast("更新しました");
+  }
+
+  function editedTextarea(field, original) {
+    // Browsers normalize line endings in textarea values.
+    return field.value === field.defaultValue ? original : field.value;
   }
 
   function openAddSheet() {
@@ -190,7 +210,7 @@
     }
     const now = Date.now();
     const item = {
-      id: cryptoRandomId(),
+      id: createUniqueId(new Set(state.items.map(entry => entry.id))),
       title,
       purpose: els.newPurpose.value,
       description: els.newDescription.value,
@@ -199,9 +219,8 @@
       createdAt: now,
       updatedAt: now
     };
-    state.items.push(item);
+    if (!persistItems([...state.items, item])) return;
     state.expanded.add(item.id);
-    persistItems();
     closeAddSheet();
     render();
     showToast("追加しました");
@@ -222,10 +241,9 @@
       confirmLabel: "削除",
       danger: true,
       onConfirm: () => {
-        state.items = state.items.filter(entry => entry.id !== item.id);
+        if (!persistItems(state.items.filter(entry => entry.id !== item.id))) return false;
         state.expanded.delete(item.id);
         if (state.editingId === item.id) state.editingId = null;
-        persistItems();
         render();
         showToast("削除しました");
       }
@@ -257,6 +275,7 @@
   }
 
   function handleImportFile(event) {
+    if (readError) return;
     const file = event.target.files && event.target.files[0];
     event.target.value = "";
     if (!file) return;
@@ -271,13 +290,13 @@
         return;
       }
 
-      const incomingRaw = Array.isArray(parsed) ? parsed : parsed?.items;
-      if (!Array.isArray(incomingRaw)) {
+      const incoming = Array.isArray(parsed) ? parsed : parsed?.items;
+      try {
+        validateItems(incoming);
+      } catch {
         showToast("読み込みに失敗しました（形式が不正です）");
         return;
       }
-
-      const incoming = incomingRaw.map(normalizeItem).filter(Boolean);
       if (!incoming.length) {
         showToast("読み込める内容がありませんでした");
         return;
@@ -288,21 +307,17 @@
         message: "「追加」で今の内容に追加、「置き換え」ですべて入れ替えられます。",
         confirmLabel: "追加",
         onConfirm: () => {
-          const existingIds = new Set(state.items.map(entry => entry.id));
-          incoming.forEach(entry => {
-            if (existingIds.has(entry.id)) entry.id = cryptoRandomId();
-          });
-          state.items = [...incoming, ...state.items];
-          persistItems();
+          const additions = normalizeItems(incoming, state.items);
+          if (!persistItems([...additions, ...state.items])) return false;
           render();
-          showToast(`${incoming.length}件追加しました`);
+          showToast(`${additions.length}件追加しました`);
         }
       }, {
         extraButtonLabel: "置き換え",
         onExtra: () => {
-          state.items = incoming;
+          if (!persistItems(normalizeItems(incoming))) return false;
           state.expanded.clear();
-          persistItems();
+          state.editingId = null;
           render();
           showToast(`${incoming.length}件で置き換えました`);
         }
@@ -369,6 +384,11 @@
   window.addEventListener("resize", closeSortMenu);
   window.addEventListener("resize", closeAppMenu);
 
+  if (readError) {
+    [els.addButton, els.sortButton, els.menuButton, els.importFileInput].forEach(el => {
+      el.disabled = true;
+    });
+  }
   renderColorOptions();
   render();
 })();

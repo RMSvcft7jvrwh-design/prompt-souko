@@ -151,7 +151,7 @@ test('全文とコピー・長文・日本語・絵文字・HTML文字の表示'
   await clipboard(page, { primary: false });
   await click(page, '[data-action=copy-field][data-field=title]');
   await expect.poll(() => page.evaluate(() => window.copied)).toBe(sample.title);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 });
 
 test('空の本文はコピーしない', async ({ page }) => {
@@ -211,7 +211,7 @@ test('基準版と空画面・カード・登録画面の画像が一致する',
       await test.info().attach(`${name}-current`, { body: current, contentType: 'image/png' });
     }
     expect(current.equals(reference), name).toBe(true);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
   };
   await compare(async () => expect(page.locator('.empty-state')).toBeVisible(), 'empty');
   const prepareCard = async () => {
@@ -347,4 +347,45 @@ test('@bug BUG-004 不正なインポートで既存データを維持する', a
   await upload(page, '[]');
   await expect(toast(page)).toHaveText('読み込める内容がありませんでした');
   expect(await data(page)).toEqual([sample]);
+});
+
+test('@bug BUG-002 保存済みの重複IDは自動変更せず退避を案内する', async ({ page }) => {
+  const raw = JSON.stringify([sample, { ...sample, title: '別のレコード' }]);
+  await start(page, { raw });
+  await expect(page.getByRole('alert')).toContainText('保存済みのIDが重複しています');
+  await expect(page.getByRole('alert')).toContainText('退避');
+  await expect(page.locator('#addButton')).toBeDisabled();
+  expect(await page.evaluate(key => localStorage.getItem(key), itemsKey)).toBe(raw);
+});
+
+test('JSONで任意項目が省略された旧データと日時0を保持する', async ({ page }) => {
+  const dated = { ...sample, id: 'dated', createdAt: 0, updatedAt: 0 };
+  await seed(page, [dated]);
+  await upload(page, JSON.stringify([{ title: '旧形式・任意項目なし' }]));
+  await click(page, '[data-dialog-confirm]');
+  const [legacy, original] = await data(page);
+  expect(legacy).toEqual({
+    id: expect.any(String), title: '旧形式・任意項目なし', purpose: '', description: '',
+    body: '', labelColor: '#a69d92', createdAt: expect.any(Number), updatedAt: expect.any(Number)
+  });
+  expect(legacy.id).not.toBe(original.id);
+  expect(legacy.updatedAt).toBe(legacy.createdAt);
+  expect(original).toEqual(dated);
+  await page.reload();
+  await expect(page.locator('.prompt-card')).toHaveCount(2);
+  expect(await data(page)).toEqual([legacy, dated]);
+});
+
+test('既存の先頭改行とCRLFを全文表示と別項目の編集で保持する', async ({ page }) => {
+  const item = { ...sample, description: '\n説明\r\n2行目', body: '\n本文\r\n' + sample.body };
+  await seed(page, [item]);
+  await expand(page);
+  await click(page, '[data-action=view-full]');
+  await expect(page.locator('.full-body-text')).toHaveJSProperty('textContent', item.body);
+  await click(page, '[data-close-full]');
+  await click(page, '[data-action=edit]');
+  await expect(page.locator('.edit-form [name=body]')).toHaveValue(item.body.replaceAll('\r\n', '\n'));
+  await page.locator('.edit-form [name=title]').fill('タイトルのみ変更');
+  await click(page, '[data-action=save-edit]');
+  expect(await data(page)).toEqual([{ ...item, title: 'タイトルのみ変更', updatedAt: expect.any(Number) }]);
 });
