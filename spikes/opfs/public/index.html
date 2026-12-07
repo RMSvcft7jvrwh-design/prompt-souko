@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SQLite WASM・OPFS 検証</title>
+</head>
+<body>
+  <main>
+    <h1>SQLite WASM・OPFS 検証</h1>
+    <p>合成データを専用データベースに保存します。</p>
+    <div>
+      <button data-command="read" disabled>読み出す</button>
+      <button data-command="write" disabled>保存する</button>
+      <button data-command="rollback" disabled>取消を試す</button>
+    </div>
+    <p id="status" role="status" data-state="starting">起動中</p>
+    <pre id="result" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+  </main>
+  <script type="module" src="./probe.mjs"></script>
+</body>
+</html>

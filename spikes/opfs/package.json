@@ -1,0 +1,13 @@
+{
+  "name": "prompt-souko-opfs-spike",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare:assets": "node prepare-assets.mjs",
+    "test": "npm run prepare:assets && node --test probe.test.mjs"
+  },
+  "devDependencies": {
+    "@sqlite.org/sqlite-wasm": "3.54.1-build1",
+    "playwright": "1.65.2"
+  }
+}
