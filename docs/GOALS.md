@@ -15,3 +15,5 @@
 各工程は個別に着手する。第1工程における基準と合格条件は [BASELINE.md](BASELINE.md) と [TEST_PLAN.md](TEST_PLAN.md) を参照。
 
 第2工程の再現手順と結果は [PHASE_02_OPFS.md](PHASE_02_OPFS.md) を参照。
+
+第3工程の保存契約と引き継ぎは [PHASE_03_REPOSITORY.md](PHASE_03_REPOSITORY.md) を参照。

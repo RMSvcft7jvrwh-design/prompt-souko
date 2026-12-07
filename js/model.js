@@ -57,8 +57,7 @@
     }
   }
 
-  function loadStoredItems(records) {
-    validateItems(records);
+  function validateUniqueIds(records) {
     const ids = new Set();
     for (const record of records) {
       const id = record.id;
@@ -66,8 +65,22 @@
       if (ids.has(id)) throw new TypeError("保存済みのIDが重複しています。");
       ids.add(id);
     }
+  }
+
+  function loadStoredItems(records) {
+    validateItems(records);
+    validateUniqueIds(records);
     return normalizeItems(records);
   }
 
-  globalThis.PromptSouko.model = { createUniqueId, validateItems, normalizeItems, loadStoredItems };
+  function validateSnapshot(records) {
+    validateItems(records);
+    validateUniqueIds(records);
+    const fields = ["purpose", "description", "body", "labelColor", "createdAt", "updatedAt"];
+    if (records.some(item => !item.id || fields.some(field => item[field] === undefined))) {
+      throw new TypeError("保存するプロンプトの項目が不足しています。");
+    }
+  }
+
+  globalThis.PromptSouko.model = { createUniqueId, validateItems, normalizeItems, loadStoredItems, validateSnapshot };
 })();

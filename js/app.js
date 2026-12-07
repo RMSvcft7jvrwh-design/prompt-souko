@@ -1,23 +1,15 @@
-(() => {
+(async () => {
   "use strict";
 
   const { config: { labelColors }, model: { createUniqueId, validateItems, normalizeItems },
-    search: { getVisibleItems }, storage: { loadState, saveItems, saveSort },
-    createUi } = globalThis.PromptSouko;
+    search: { getVisibleItems }, createLocalStorageRepository,
+    preferences: { defaultSort, loadSort, saveSort }, createUi } = globalThis.PromptSouko;
 
-  const { items, sort, readError } = loadState();
-  const state = {
-    items,
-    sort,
-    query: "",
-    expanded: new Set(),
-    editingId: null,
-    newLabelColor: labelColors[0].value,
-    lastScrollY: window.scrollY,
-    focusReturn: null
-  };
+  const repository = createLocalStorageRepository();
+  let saving = false;
 
   const els = {
+    appShell: document.querySelector(".app-shell"),
     appHeader: document.getElementById("appHeader"),
     searchToggle: document.getElementById("searchToggle"),
     sortButton: document.getElementById("sortButton"),
@@ -45,6 +37,20 @@
     importFileInput: document.getElementById("importFileInput")
   };
 
+  els.appShell.inert = true;
+  const { items, sort, readError } = await loadInitialState();
+  els.appShell.inert = false;
+  const state = {
+    items,
+    sort,
+    query: "",
+    expanded: new Set(),
+    editingId: null,
+    newLabelColor: labelColors[0].value,
+    lastScrollY: window.scrollY,
+    focusReturn: null
+  };
+
   const {
     render: renderList, renderStorageError, selectEditColor, renderColorOptions, openConfirmDialog, openFullModal,
     trapFocus, copyText, showToast, openSortMenu, closeSortMenu, openAppMenu, closeAppMenu, autoGrow
@@ -67,10 +73,41 @@
     renderList(getVisibleItems(state.items, state.query, state.sort), handleContentAction);
   }
 
-  function persistItems(nextItems) {
-    if (readError) return false;
-    if (!saveItems(nextItems)) {
-      showToast("保存に失敗しました");
+  async function loadInitialState() {
+    try {
+      const sort = loadSort();
+      const result = await repository.readAll();
+      return result.ok
+        ? { items: result.items, sort, readError: null }
+        : { items: [], sort, readError: result.error };
+    } catch (error) {
+      console.warn("ブラウザーの保存領域にアクセスできませんでした。", error);
+      return { items: [], sort: defaultSort, readError: { kind: "access" } };
+    }
+  }
+
+  async function persistItems(nextItems) {
+    if (readError || saving) return false;
+    saving = true;
+    const focus = document.activeElement;
+    const regions = [els.appShell, els.sheetOverlay, els.modalRoot];
+    regions.forEach(region => { region.inert = true; });
+    let result;
+    try {
+      result = await repository.replaceAll(nextItems);
+    } catch (error) {
+      console.error("Repositoryによる保存に失敗しました。", error);
+      result = { ok: false };
+    } finally {
+      regions.forEach(region => { region.inert = false; });
+      saving = false;
+    }
+
+    if (!result.ok) {
+      focus?.focus();
+      showToast(result.error?.kind === "conflict"
+        ? "別タブで更新されました。入力を控えて再読み込みしてください"
+        : "保存に失敗しました");
       return false;
     }
     state.items = nextItems;
@@ -128,7 +165,7 @@
     }
   }
 
-  function saveEdit(card, item) {
+  async function saveEdit(card, item) {
     const form = card.querySelector("[data-edit-form]");
     const title = form.elements.title.value.trim();
     const error = form.querySelector("[data-edit-error]");
@@ -147,7 +184,7 @@
       labelColor: form.elements.labelColor.value,
       updatedAt: Date.now()
     };
-    if (!persistItems(state.items.map(entry => entry.id === item.id ? edited : entry))) return;
+    if (!await persistItems(state.items.map(entry => entry.id === item.id ? edited : entry))) return;
     state.editingId = null;
     render();
     showToast("更新しました");
@@ -200,7 +237,7 @@
     renderColorOptions();
   }
 
-  function saveNewItem() {
+  async function saveNewItem() {
     const title = els.newTitle.value.trim();
     if (!title) {
       els.titleField.classList.add("invalid");
@@ -219,7 +256,7 @@
       createdAt: now,
       updatedAt: now
     };
-    if (!persistItems([...state.items, item])) return;
+    if (!await persistItems([...state.items, item])) return;
     state.expanded.add(item.id);
     closeAddSheet();
     render();
@@ -240,8 +277,8 @@
       message: "削除した内容は元に戻せません。",
       confirmLabel: "削除",
       danger: true,
-      onConfirm: () => {
-        if (!persistItems(state.items.filter(entry => entry.id !== item.id))) return false;
+      onConfirm: async () => {
+        if (!await persistItems(state.items.filter(entry => entry.id !== item.id))) return false;
         state.expanded.delete(item.id);
         if (state.editingId === item.id) state.editingId = null;
         render();
@@ -282,6 +319,10 @@
 
     const reader = new FileReader();
     reader.onload = () => {
+      if (saving) {
+        showToast("保存中です。もう一度読み込んでください");
+        return;
+      }
       let parsed;
       try {
         parsed = JSON.parse(reader.result);
@@ -306,16 +347,16 @@
         title: `${incoming.length}件のプロンプトを読み込みますか？`,
         message: "「追加」で今の内容に追加、「置き換え」ですべて入れ替えられます。",
         confirmLabel: "追加",
-        onConfirm: () => {
+        onConfirm: async () => {
           const additions = normalizeItems(incoming, state.items);
-          if (!persistItems([...additions, ...state.items])) return false;
+          if (!await persistItems([...additions, ...state.items])) return false;
           render();
           showToast(`${additions.length}件追加しました`);
         }
       }, {
         extraButtonLabel: "置き換え",
-        onExtra: () => {
-          if (!persistItems(normalizeItems(incoming))) return false;
+        onExtra: async () => {
+          if (!await persistItems(normalizeItems(incoming))) return false;
           state.expanded.clear();
           state.editingId = null;
           render();

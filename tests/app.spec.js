@@ -387,3 +387,97 @@ test('既存の先頭改行とCRLFを全文表示と別項目の編集で保持�
   await click(page, '[data-action=save-edit]');
   expect(await data(page)).toEqual([{ ...item, title: 'タイトルのみ変更', updatedAt: expect.any(Number) }]);
 });
+
+test('Repositoryの保存待ちに二重操作を止め、失敗時は入力を保持して再試行できる', async ({ page }) => {
+  const source = await readFile(resolve(__dirname, '../js/storage.js'), 'utf8');
+  await page.route('**/js/storage.js', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: source + `
+      const originalFactory = PromptSouko.createLocalStorageRepository;
+      PromptSouko.createLocalStorageRepository = () => {
+        const repository = originalFactory();
+        return {
+          readAll: repository.readAll,
+          async replaceAll(items) {
+            window.writeCalls = (window.writeCalls || 0) + 1;
+            const choice = await new Promise(resolve => { window.finishWrite = resolve; });
+            if (choice === 'reject') throw new Error('synthetic failure');
+            return repository.replaceAll(items);
+          }
+        };
+      };
+    `
+  }));
+  await seed(page);
+  await click(page, '#addButton');
+  await page.locator('#newTitle').fill('非同期の下書き');
+  await click(page, '#saveAdd');
+  await expect(page.locator('#sheetOverlay')).toHaveJSProperty('inert', true);
+  await expect(page.locator('#newTitle')).toHaveValue('非同期の下書き');
+  await page.locator('#saveAdd').dispatchEvent('click');
+  expect(await page.evaluate(() => window.writeCalls)).toBe(1);
+  expect(await data(page)).toEqual([sample]);
+  await page.evaluate(() => window.finishWrite('reject'));
+  await expect(toast(page)).toHaveText('保存に失敗しました');
+  await expect(page.locator('#sheetOverlay')).toHaveJSProperty('inert', false);
+  await expect(page.locator('#newTitle')).toHaveValue('非同期の下書き');
+  await click(page, '#saveAdd');
+  await page.evaluate(() => window.finishWrite('resolve'));
+  await expect(toast(page)).toHaveText('追加しました');
+  await expect(page.locator('#sheetOverlay')).toBeHidden();
+  expect((await data(page)).map(item => item.title)).toEqual([sample.title, '非同期の下書き']);
+});
+
+test('読み込みから変更された別タブの保存を上書きしない', async ({ page, context }) => {
+  await seed(page);
+  const other = await context.newPage();
+  await other.goto('/');
+  await expect(card(other)).toContainText(sample.title);
+  await click(page, '#addButton');
+  await page.locator('#newTitle').fill('先行タブ');
+  await click(page, '#saveAdd');
+  await expect(toast(page)).toHaveText('追加しました');
+  const committed = await data(page);
+
+  await click(other, '#addButton');
+  await other.locator('#newTitle').fill('後続タブの下書き');
+  await click(other, '#saveAdd');
+  await expect(toast(other)).toHaveText('別タブで更新されました。入力を控えて再読み込みしてください');
+  await expect(other.locator('#newTitle')).toHaveValue('後続タブの下書き');
+  expect(await data(other)).toEqual(committed);
+  await other.reload();
+  await expect(other.locator('.prompt-card')).toHaveCount(2);
+});
+
+test('Repositoryは読み込み前・破損読み込み後・無効な一覧の書き込みを拒否する', async ({ page }) => {
+  await start(page);
+  const result = await page.evaluate(async key => {
+    let raw = '{';
+    let writes = 0;
+    const repository = PromptSouko.createLocalStorageRepository(() => ({
+      getItem: () => raw,
+      setItem(k, value) {
+        if (k !== key) throw new Error('wrong key');
+        raw = value;
+        writes++;
+      }
+    }));
+    const beforeRead = await repository.replaceAll([]);
+    const damaged = await repository.readAll();
+    const afterFailure = await repository.replaceAll([]);
+    const preserved = raw;
+    raw = null;
+    const missing = await repository.readAll();
+    const invalid = await repository.replaceAll([{ title: '不完全なデータ' }]);
+    const saved = await repository.replaceAll([]);
+    return { beforeRead, damaged, afterFailure, preserved, missing, invalid, saved, writes };
+  }, itemsKey);
+  expect(result.beforeRead.error.kind).toBe('not-ready');
+  expect(result.damaged.error.kind).toBe('invalid-data');
+  expect(result.afterFailure.error.kind).toBe('not-ready');
+  expect(result.preserved).toBe('{');
+  expect(result.missing).toEqual({ ok: true, items: [] });
+  expect(result.invalid.error.kind).toBe('invalid-data');
+  expect(result.saved).toEqual({ ok: true });
+  expect(result.writes).toBe(1);
+});

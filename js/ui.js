@@ -279,8 +279,11 @@ ${escapeHtml(item.body)}</textarea>
       };
 
       cancel.addEventListener("click", close);
-      confirm.addEventListener("click", () => { if (onConfirm() !== false) close(); });
-      extraButton?.addEventListener("click", () => { if (extra.onExtra() !== false) close(); });
+      const run = async action => {
+        if (await action() !== false && overlay.isConnected) close();
+      };
+      confirm.addEventListener("click", () => run(onConfirm));
+      extraButton?.addEventListener("click", () => run(extra.onExtra));
       overlay.addEventListener("keydown", event => trapFocus(event, overlay));
       requestAnimationFrame(() => cancel.focus());
     }
